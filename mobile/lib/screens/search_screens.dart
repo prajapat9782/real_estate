@@ -16,6 +16,7 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/property_card.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 /// Filters for the current city, mode and saved coaching (distance centre).
 SearchFilters baseFilters(BuildContext context, {String mode = 'rent'}) {
@@ -84,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = context.watch<AuthState>().user;
     final prefs = context.watch<PrefsState>();
     final data = context.watch<AppData>();
-    final city = data.city(prefs.city)?.name ?? cityName(prefs.city);
+    final city = data.city(prefs.city)?.name.tr ?? cityName(prefs.city);
     final firstName = (user?.name ?? '').split(' ').first;
 
     return Scaffold(
@@ -97,7 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(firstName.isEmpty ? 'Welcome' : 'Hi $firstName', style: AppText.body(13, color: AppColors.grey)),
+                  Text(firstName.isEmpty ? 'Welcome'.tr : 'Hi {name}'.trf({'name': firstName}), style: AppText.body(13, color: AppColors.grey)),
                   InkWell(
                     borderRadius: BorderRadius.circular(8),
                     onTap: () => showCitySheet(context),
@@ -114,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               ),
               Stack(children: [
-                CircleIconButton(Icons.notifications_none_rounded, tooltip: 'Notifications', outlined: true, onPressed: () => context.push('/notifications')),
+                CircleIconButton(Icons.notifications_none_rounded, tooltip: 'Notifications'.tr, outlined: true, onPressed: () => context.push('/notifications')),
                 if (data.unread > 0)
                   Positioned(
                     top: 10,
@@ -124,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ]),
             ]),
             const SizedBox(height: 20),
-            Text('Find a place that\nfeels like home', style: AppText.display(28, height: 1.15)),
+            Text('Find a place that\nfeels like home'.tr, style: AppText.display(28, height: 1.15)),
             const SizedBox(height: 20),
             Material(
               color: AppColors.fill,
@@ -137,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(children: [
                     const Icon(Icons.search_rounded, color: AppColors.grey, size: 21),
                     const SizedBox(width: 10),
-                    Expanded(child: Text('Locality, landmark or coaching', style: AppText.body(15, color: AppColors.grey))),
+                    Expanded(child: Text('Locality, landmark or coaching'.tr, style: AppText.body(15, color: AppColors.grey))),
                     Container(
                       width: 40,
                       height: 40,
@@ -166,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 22),
             Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Expanded(child: Text('New in $city', style: AppText.display(18))),
+              Expanded(child: Text('New in {city}'.trf({'city': city}), style: AppText.display(18))),
               QuietButton('See all', onPressed: () => _openResults()),
             ]),
             const SizedBox(height: 8),
@@ -210,16 +211,16 @@ class _NearCard extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(place == null ? 'Near your coaching' : 'Near ${place!.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(15, weight: FontWeight.w600)),
+                  Text(place == null ? 'Near your coaching'.tr : 'Near {place}'.trf({'place': place!.name}), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(15, weight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(
-                    place == null ? 'Add your coaching or college to see distances' : 'Rooms sorted by distance from here',
+                    (place == null ? 'Add your coaching or college to see distances' : 'Rooms sorted by distance from here').tr,
                     style: AppText.body(13, color: AppColors.tealDark),
                   ),
                 ]),
               ),
               if (place != null)
-                IconButton(tooltip: 'Change place', onPressed: onEdit, icon: const Icon(Icons.edit_outlined, color: AppColors.tealDark, size: 20))
+                IconButton(tooltip: 'Change place'.tr, onPressed: onEdit, icon: const Icon(Icons.edit_outlined, color: AppColors.tealDark, size: 20))
               else
                 const Icon(Icons.chevron_right_rounded, color: AppColors.tealDark),
             ]),
@@ -309,7 +310,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Sort by', style: AppText.display(22)),
+          Text('Sort by'.tr, style: AppText.display(22)),
           const SizedBox(height: 14),
           for (final (v, l) in options) ...[
             OptionTile(title: l, selected: _f.sort == v, minHeight: 54, onTap: () => Navigator.of(ctx).pop(v)),
@@ -324,12 +325,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
   List<(String, VoidCallback)> _activeChips() {
     final f = _f;
     String? budget;
-    if (f.maxPrice != null) budget = 'Under ${shortPrice(f.maxPrice!)}';
+    if (f.maxPrice != null) budget = 'Under {price}'.trf({'price': shortPrice(f.maxPrice!)});
     return [
       if (f.categories.isNotEmpty) (f.categories.map((c) => categoryLabel[c] ?? c).join(', '), () => _apply(f.copy()..categories = {})),
       if (budget != null) (budget, () => _apply(f.copy()..maxPrice = null)),
       if (f.gender != null) (f.gender == 'male' ? 'Boys' : 'Girls', () => _apply(f.copy()..gender = null)),
-      if (f.lat != null) ('Near ${f.nearLabel ?? 'you'}', () => _apply(f.copy()..lat = null..lng = null..nearLabel = null..sort = 'newest')),
+      if (f.lat != null) ('Near {place}'.trf({'place': f.nearLabel ?? 'you'.tr}), () => _apply(f.copy()..lat = null..lng = null..nearLabel = null..sort = 'newest')),
       if (f.foodIncluded) ('Food', () => _apply(f.copy()..foodIncluded = false)),
       if (f.noBrokerage) ('No brokerage', () => _apply(f.copy()..noBrokerage = false)),
       if (f.verifiedOnly) ('Verified', () => _apply(f.copy()..verifiedOnly = false)),
@@ -359,7 +360,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       onSubmitted: (v) => _apply(_f.copy()..q = v.trim()),
                       style: AppText.body(15, weight: FontWeight.w500),
                       decoration: InputDecoration(
-                        hintText: '${cityName(_f.city ?? '')} · locality or landmark'.replaceFirst(RegExp(r'^ · '), ''),
+                        hintText: '${cityName(_f.city ?? '')} · ${'locality or landmark'.tr}'.replaceFirst(RegExp(r'^ · '), ''),
                         filled: true,
                         fillColor: AppColors.fill,
                         prefixIcon: const Icon(Icons.search_rounded, color: AppColors.grey, size: 20),
@@ -377,7 +378,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     ActionChip(
                       onPressed: _openFilters,
                       avatar: const Icon(Icons.tune_rounded, size: 16, color: Colors.white),
-                      label: Text(_f.activeCount > 0 ? 'Filters · ${_f.activeCount}' : 'Filters', style: AppText.body(13, weight: FontWeight.w600, color: Colors.white)),
+                      label: Text(_f.activeCount > 0 ? '${'Filters'.tr} · ${_f.activeCount}' : 'Filters'.tr, style: AppText.body(13, weight: FontWeight.w600, color: Colors.white)),
                       backgroundColor: AppColors.midnight,
                       side: BorderSide.none,
                       shape: const StadiumBorder(),
@@ -385,7 +386,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     for (final (label, remove) in chips) ...[
                       const SizedBox(width: 8),
                       InputChip(
-                        label: Text(label, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.tealDark)),
+                        label: Text(label.tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.tealDark)),
                         onDeleted: remove,
                         deleteIcon: const Icon(Icons.close_rounded, size: 16),
                         deleteIconColor: AppColors.tealDark,
@@ -409,14 +410,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       child: Row(children: [
                         Text.rich(TextSpan(children: [
                           TextSpan(text: '$_total', style: AppText.body(14, weight: FontWeight.w700)),
-                          TextSpan(text: ' places', style: AppText.body(14, color: AppColors.grey)),
+                          TextSpan(text: ' places'.tr, style: AppText.body(14, color: AppColors.grey)),
                         ])),
                         const Spacer(),
                         TextButton.icon(
                           onPressed: _pickSort,
                           iconAlignment: IconAlignment.end,
                           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-                          label: Text(sortLabel, style: AppText.body(14, weight: FontWeight.w600)),
+                          label: Text(sortLabel.tr, style: AppText.body(14, weight: FontWeight.w600)),
                           style: TextButton.styleFrom(foregroundColor: AppColors.midnight),
                         ),
                       ]),
@@ -427,7 +428,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       hasScrollBody: false,
                       child: _error != null
                           ? StateView(message: _error!, icon: Icons.wifi_off_rounded, onRetry: _reload)
-                          : StateView(message: 'No places match. Try fewer filters or another locality.', icon: Icons.search_off_rounded, onRetry: () => _apply(baseFilters(context)), retryLabel: 'Clear filters'),
+                          : StateView(message: 'No places match. Try fewer filters or another locality.'.tr, icon: Icons.search_off_rounded, onRetry: () => _apply(baseFilters(context)), retryLabel: 'Clear filters'),
                     ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
@@ -451,7 +452,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               child: FilledButton.icon(
                 onPressed: () => context.push('/map', extra: _f),
                 icon: const Icon(Icons.map_outlined, size: 18),
-                label: Text('Map', style: AppText.body(14, weight: FontWeight.w600, color: Colors.white)),
+                label: Text('Map'.tr, style: AppText.body(14, weight: FontWeight.w600, color: Colors.white)),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.midnight,
                   minimumSize: const Size(0, 48),
@@ -516,7 +517,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   @override
   Widget build(BuildContext context) {
     final budgetIndex = _budgets.indexWhere((b) => b.$1 == f.maxPrice).clamp(0, 3);
-    final budgetText = f.maxPrice == null ? 'Any budget' : 'Up to ${formatPrice(f.maxPrice!)}';
+    final budgetText = f.maxPrice == null ? 'Any budget'.tr : 'Up to {price}'.trf({'price': formatPrice(f.maxPrice!)});
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.86),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -525,17 +526,17 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Filters', style: AppText.display(24)),
-                Text(_count == null ? 'Counting…' : '$_count places match', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.tealDark)),
+                Text('Filters'.tr, style: AppText.display(24)),
+                Text(_count == null ? 'Counting…'.tr : '{n} places match'.trf({'n': _count}), style: AppText.body(13, weight: FontWeight.w600, color: AppColors.tealDark)),
               ]),
             ),
-            CircleIconButton(Icons.close_rounded, tooltip: 'Close', background: AppColors.fill, onPressed: () => Navigator.of(context).pop()),
+            CircleIconButton(Icons.close_rounded, tooltip: 'Close'.tr, background: AppColors.fill, onPressed: () => Navigator.of(context).pop()),
           ]),
         ),
         Flexible(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), children: [
             if (f.listingType == 'rent' || f.listingType == 'sale') ...[
-              Text('Property type', style: AppText.body(14, weight: FontWeight.w700)),
+              Text('Property type'.tr, style: AppText.body(14, weight: FontWeight.w700)),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,
@@ -556,7 +557,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               const SizedBox(height: 22),
             ],
             if (f.listingType == 'rent') ...[
-              Text('Monthly budget', style: AppText.body(14, weight: FontWeight.w700)),
+              Text('Monthly budget'.tr, style: AppText.body(14, weight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(budgetText, style: AppText.display(20)),
               SliderTheme(
@@ -572,7 +573,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                   min: 0,
                   max: 3,
                   divisions: 3,
-                  label: _budgets[budgetIndex].$2,
+                  label: _budgets[budgetIndex].$2.tr,
                   onChanged: (v) => _changed(() => f.maxPrice = _budgets[v.round()].$1),
                 ),
               ),
@@ -583,7 +584,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 ],
               ]),
               const SizedBox(height: 22),
-              Text('For', style: AppText.body(14, weight: FontWeight.w700)),
+              Text('For'.tr, style: AppText.body(14, weight: FontWeight.w700)),
               const SizedBox(height: 10),
               SegmentedTabs<String?>(
                 options: const [(null, 'Anyone'), ('male', 'Boys'), ('female', 'Girls')],
@@ -596,9 +597,9 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
               child: Column(children: [
-                if (f.listingType == 'rent') SwitchRow(label: 'Food included', hint: 'Breakfast and dinner', value: f.foodIncluded, onChanged: (v) => _changed(() => f.foodIncluded = v)),
-                SwitchRow(label: 'No brokerage', hint: 'Direct and PG owner listings only', value: f.noBrokerage, onChanged: (v) => _changed(() => f.noBrokerage = v)),
-                SwitchRow(label: 'Verified only', hint: 'Sellers checked by our team', value: f.verifiedOnly, divider: false, onChanged: (v) => _changed(() => f.verifiedOnly = v)),
+                if (f.listingType == 'rent') SwitchRow(label: 'Food included'.tr, hint: 'Breakfast and dinner'.tr, value: f.foodIncluded, onChanged: (v) => _changed(() => f.foodIncluded = v)),
+                SwitchRow(label: 'No brokerage'.tr, hint: 'Direct and PG owner listings only'.tr, value: f.noBrokerage, onChanged: (v) => _changed(() => f.noBrokerage = v)),
+                SwitchRow(label: 'Verified only'.tr, hint: 'Sellers checked by our team'.tr, value: f.verifiedOnly, divider: false, onChanged: (v) => _changed(() => f.verifiedOnly = v)),
               ]),
             ),
           ]),
@@ -660,7 +661,7 @@ class _CheckTile extends StatelessWidget {
                   child: selected ? const Icon(Icons.check_rounded, size: 13, color: Colors.white) : null,
                 ),
                 const SizedBox(width: 8),
-                Flexible(child: Text(label, style: AppText.body(14, weight: FontWeight.w600))),
+                Flexible(child: Text(label.tr, style: AppText.body(14, weight: FontWeight.w600))),
               ]),
             ),
           ),
@@ -718,7 +719,7 @@ class _MapScreenState extends State<MapScreen> {
     final center = _f.lat != null ? LatLng(_f.lat!, _f.lng!) : (city != null ? LatLng(city.lat, city.lng) : const LatLng(25.2138, 75.8648));
     final summary = [
       if (_f.categories.isNotEmpty) _f.categories.map((c) => categoryLabel[c]).join(', '),
-      if (_f.maxPrice != null) 'under ${shortPrice(_f.maxPrice!)}',
+      if (_f.maxPrice != null) 'under {price}'.trf({'price': shortPrice(_f.maxPrice!)}),
     ].join(' · ');
 
     return Scaffold(
@@ -768,14 +769,14 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
             ]),
-            const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+            SimpleAttributionWidget(source: Text('OpenStreetMap contributors'.tr)),
           ],
         ),
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Row(children: [
-              CircleIconButton(Icons.arrow_back_ios_new_rounded, tooltip: 'Back to list', shadow: true, onPressed: () => context.pop()),
+              CircleIconButton(Icons.arrow_back_ios_new_rounded, tooltip: 'Back to list'.tr, shadow: true, onPressed: () => context.pop()),
               const SizedBox(width: 8),
               Expanded(
                 child: Material(
@@ -788,12 +789,12 @@ class _MapScreenState extends State<MapScreen> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          Text(_f.nearLabel != null ? 'Near ${_f.nearLabel}' : (city?.name ?? cityName(_f.city ?? '')), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(14, weight: FontWeight.w600)),
-                          Text(_loading ? 'Loading…' : '${_items.length} on map${summary.isEmpty ? '' : ' · $summary'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(12, color: AppColors.grey)),
+                          Text(_f.nearLabel != null ? 'Near {place}'.trf({'place': _f.nearLabel}) : (city?.name.tr ?? cityName(_f.city ?? '')), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(14, weight: FontWeight.w600)),
+                          Text(_loading ? 'Loading…'.tr : '${'{n} on map'.trf({'n': _items.length})}${summary.isEmpty ? '' : ' · $summary'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(12, color: AppColors.grey)),
                         ]),
                       ),
                       IconButton.filled(
-                        tooltip: 'Filters',
+                        tooltip: 'Filters'.tr,
                         onPressed: () async {
                           final res = await showFiltersSheet(context, _f);
                           if (res != null) {
@@ -821,7 +822,7 @@ class _MapScreenState extends State<MapScreen> {
               FilledButton.icon(
                 onPressed: () => context.pop(),
                 icon: const Icon(Icons.format_list_bulleted_rounded, size: 18),
-                label: Text('List', style: AppText.body(13, weight: FontWeight.w600, color: Colors.white)),
+                label: Text('List'.tr, style: AppText.body(13, weight: FontWeight.w600, color: Colors.white)),
                 style: FilledButton.styleFrom(backgroundColor: AppColors.midnight, minimumSize: const Size(0, 40), shape: const StadiumBorder()),
               ),
               if (_sel != null) ...[

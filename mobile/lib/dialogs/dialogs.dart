@@ -12,6 +12,7 @@ import '../state/prefs.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 // ================================================================ contact support
 
@@ -44,7 +45,7 @@ class _ContactSheetState extends State<_ContactSheet> {
       final uri = channel == 'whatsapp' ? Uri.parse(res['whatsappUrl'] as String) : Uri(scheme: 'tel', path: res['supportPhone'] as String);
       nav.pop();
       if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        messenger.showSnackBar(SnackBar(content: Text('Could not open ${channel == 'call' ? 'the dialer' : 'WhatsApp'}')));
+        messenger.showSnackBar(SnackBar(content: Text((channel == 'call' ? 'Could not open the dialer' : 'Could not open WhatsApp').tr)));
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _busy = null);
@@ -63,9 +64,9 @@ class _ContactSheetState extends State<_ContactSheet> {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Talk to our team', style: AppText.display(22)),
+              Text('Talk to our team'.tr, style: AppText.display(22)),
               const SizedBox(height: 3),
-              Text('We know this property and the owner.', style: AppText.body(13, color: AppColors.grey)),
+              Text('We know this property and the owner.'.tr, style: AppText.body(13, color: AppColors.grey)),
             ]),
           ),
         ]),
@@ -89,7 +90,7 @@ class _ContactSheetState extends State<_ContactSheet> {
             child: _ContactTile(
               dark: true,
               icon: Icons.call_outlined,
-              title: 'Call now',
+              title: 'Call now'.tr,
               sub: 'Talk in Hindi or English',
               busy: _busy == 'call',
               onTap: _busy == null ? () => _go('call') : null,
@@ -100,7 +101,7 @@ class _ContactSheetState extends State<_ContactSheet> {
             child: _ContactTile(
               dark: false,
               icon: Icons.chat_bubble_outline_rounded,
-              title: 'WhatsApp',
+              title: 'WhatsApp'.tr,
               sub: 'Message with listing no.',
               busy: _busy == 'whatsapp',
               onTap: _busy == null ? () => _go('whatsapp') : null,
@@ -111,7 +112,7 @@ class _ContactSheetState extends State<_ContactSheet> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Icon(Icons.lock_outline_rounded, size: 16, color: AppColors.teal),
           const SizedBox(width: 8),
-          Expanded(child: Text('Your number is not shared with the owner. Never pay before you visit.', style: AppText.body(12, color: AppColors.grey, height: 1.45))),
+          Expanded(child: Text('Your number is not shared with the owner. Never pay before you visit.'.tr, style: AppText.body(12, color: AppColors.grey, height: 1.45))),
         ]),
       ]),
     );
@@ -146,9 +147,9 @@ class _ContactTile extends StatelessWidget {
                     : Icon(icon, color: Colors.white, size: 20),
               ),
               const SizedBox(height: 14),
-              Text(title, style: AppText.body(16, weight: FontWeight.w600, color: dark ? Colors.white : AppColors.midnight)),
+              Text(title.tr, style: AppText.body(16, weight: FontWeight.w600, color: dark ? Colors.white : AppColors.midnight)),
               const SizedBox(height: 2),
-              Text(sub, style: AppText.body(12, color: dark ? const Color(0xFFD1D5DB) : AppColors.tealDark)),
+              Text(sub.tr, style: AppText.body(12, color: dark ? const Color(0xFFD1D5DB) : AppColors.tealDark)),
             ]),
           ),
         ),
@@ -158,7 +159,7 @@ class _ContactTile extends StatelessWidget {
 /// Opens the support phone or WhatsApp directly (Help screen), without a listing.
 Future<void> openSupport(BuildContext context, {required bool whatsapp}) async {
   final s = context.read<AppData>().support;
-  if (s == null) return showToast(context, 'Support contact not loaded. Check your internet.');
+  if (s == null) return showToast(context, 'Support contact not loaded. Check your internet.'.tr);
   final uri = whatsapp ? Uri.parse('https://wa.me/${s.whatsapp}') : Uri(scheme: 'tel', path: s.phone);
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
     showToast(context, 'Could not open ${whatsapp ? 'WhatsApp' : 'the dialer'}');
@@ -185,9 +186,9 @@ class _CitySheetState extends State<_CitySheet> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('Where are you moving?', style: AppText.display(22)),
+        Text('Where are you moving?'.tr, style: AppText.display(22)),
         const SizedBox(height: 4),
-        Text('We show rooms in these cities for now.', style: AppText.body(13, color: AppColors.grey)),
+        Text('We show rooms in these cities for now.'.tr, style: AppText.body(13, color: AppColors.grey)),
         const SizedBox(height: 16),
         Material(
           color: AppColors.tealTint,
@@ -211,7 +212,7 @@ class _CitySheetState extends State<_CitySheet> {
                   child: const Icon(Icons.my_location_rounded, color: Colors.white, size: 20),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Use my current location', style: AppText.body(15, weight: FontWeight.w600))),
+                Expanded(child: Text('Use my current location'.tr, style: AppText.body(15, weight: FontWeight.w600))),
                 const Icon(Icons.chevron_right_rounded, color: AppColors.tealDark),
               ]),
             ),
@@ -253,13 +254,13 @@ Future<Position?> askLocation(BuildContext context) async {
     perm = await Geolocator.requestPermission();
   }
   if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-    if (context.mounted) showToast(context, 'Location is off. You can turn it on in phone settings.');
+    if (context.mounted) showToast(context, 'Location is off. You can turn it on in phone settings.'.tr);
     return null;
   }
   try {
     return await Geolocator.getCurrentPosition();
   } catch (_) {
-    if (context.mounted) showToast(context, 'Could not get your location');
+    if (context.mounted) showToast(context, 'Could not get your location'.tr);
     return null;
   }
 }
@@ -293,9 +294,9 @@ class _LocationDialog extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('See places around you', textAlign: TextAlign.center, style: AppText.display(24)),
+            Text('See places around you'.tr, textAlign: TextAlign.center, style: AppText.display(24)),
             const SizedBox(height: 8),
-            Text('Allow location to sort rooms by distance and show how far each one is from you.',
+            Text('Allow location to sort rooms by distance and show how far each one is from you.'.tr,
                 textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey, height: 1.5)),
             const SizedBox(height: 18),
             PrimaryButton('Allow while using the app', onPressed: () => Navigator.of(context).pop(true)),
@@ -305,7 +306,7 @@ class _LocationDialog extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Icon(Icons.lock_outline_rounded, size: 14, color: AppColors.teal),
               const SizedBox(width: 6),
-              Text('Your location is never shown to anyone', style: AppText.body(12, color: AppColors.grey)),
+              Text('Your location is never shown to anyone'.tr, style: AppText.body(12, color: AppColors.grey)),
             ]),
           ]),
         ),
@@ -354,20 +355,19 @@ class _LanguageSheetState extends State<_LanguageSheet> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('App language', style: AppText.display(22)),
-                Text('भाषा चुनें · Choose language', style: AppText.body(13, color: AppColors.grey)),
+                Text('App language'.tr, style: AppText.display(22)),
+                Text('भाषा चुनें · Choose language'.tr, style: AppText.body(13, color: AppColors.grey)),
               ]),
             ),
           ]),
           const SizedBox(height: 18),
-          OptionTile(title: 'English', subtitle: 'Default', leading: _badge('EN', _sel == 'en'), selected: _sel == 'en', onTap: () => setState(() => _sel = 'en')),
+          OptionTile(title: 'English'.tr, subtitle: 'Default'.tr, leading: _badge('EN', _sel == 'en'), selected: _sel == 'en', onTap: () => setState(() => _sel = 'en')),
           const SizedBox(height: 8),
-          OptionTile(title: 'हिंदी', subtitle: 'Hindi', leading: _badge('हि', _sel == 'hi'), selected: _sel == 'hi', onTap: () => setState(() => _sel = 'hi')),
+          OptionTile(title: 'हिंदी', subtitle: 'Hindi'.tr, leading: _badge('हि', _sel == 'hi'), selected: _sel == 'hi', onTap: () => setState(() => _sel = 'hi')),
           const SizedBox(height: 18),
           PrimaryButton('Save', onPressed: () {
             context.read<PrefsState>().setLanguage(_sel);
             Navigator.of(context).pop();
-            if (_sel == 'hi') showToast(context, 'Hindi text is coming soon. Your choice is saved.');
           }),
         ]),
       );
@@ -383,9 +383,9 @@ Future<void> showLogoutDialog(BuildContext context) async {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const IconBadge.saffron(Icons.logout_rounded),
         const SizedBox(height: 18),
-        Text('Log out?', style: AppText.display(22)),
+        Text('Log out?'.tr, style: AppText.display(22)),
         const SizedBox(height: 6),
-        Text('Your saved places and listings stay safe. Log in again with your phone number any time.',
+        Text('Your saved places and listings stay safe. Log in again with your phone number any time.'.tr,
             textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey, height: 1.5)),
         const SizedBox(height: 18),
         Row(children: [
@@ -445,7 +445,7 @@ class _DeleteSheetState extends State<_DeleteSheet> {
           child: Row(children: [
             Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.red, shape: BoxShape.circle)),
             const SizedBox(width: 10),
-            Expanded(child: Text(t, style: AppText.body(14))),
+            Expanded(child: Text(t.tr, style: AppText.body(14))),
           ]),
         );
     return SingleChildScrollView(
@@ -453,7 +453,7 @@ class _DeleteSheetState extends State<_DeleteSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Center(child: IconBadge.red(Icons.delete_outline_rounded)),
         const SizedBox(height: 14),
-        Text('Delete your account?', textAlign: TextAlign.center, style: AppText.display(22)),
+        Text('Delete your account?'.tr, textAlign: TextAlign.center, style: AppText.display(22)),
         const SizedBox(height: 4),
         Text("This can't be undone. You will lose:", textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey)),
         const SizedBox(height: 14),
@@ -472,7 +472,7 @@ class _DeleteSheetState extends State<_DeleteSheet> {
           controller: _c,
           autocorrect: false,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'DELETE'),
+          decoration: InputDecoration(hintText: 'DELETE'.tr),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 16),
@@ -530,16 +530,16 @@ class _MarkRentedSheetState extends State<_MarkRentedSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Center(child: IconBadge.saffron(Icons.key_rounded)),
           const SizedBox(height: 14),
-          Text(_rent ? 'Got a tenant? Congrats!' : 'Sold? Congrats!', textAlign: TextAlign.center, style: AppText.display(22)),
+          Text((_rent ? 'Got a tenant? Congrats!' : 'Sold? Congrats!').tr, textAlign: TextAlign.center, style: AppText.display(22)),
           const SizedBox(height: 6),
-          Text('${widget.p.title} will be hidden from search. You can make it live again any time.',
+          Text('{title} will be hidden from search. You can make it live again any time.'.trf({'title': widget.p.title}),
               textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey, height: 1.5)),
           const SizedBox(height: 18),
-          Text(_rent ? 'Where did you find them?' : 'Who bought it?', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
+          Text((_rent ? 'Where did you find them?' : 'Who bought it?').tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
           const SizedBox(height: 8),
-          OptionTile(title: 'Through RoomSetu', selected: _where == 'app', minHeight: 54, onTap: () => setState(() => _where = 'app')),
+          OptionTile(title: 'Through RoomSetu'.tr, selected: _where == 'app', minHeight: 54, onTap: () => setState(() => _where = 'app')),
           const SizedBox(height: 8),
-          OptionTile(title: 'Somewhere else', selected: _where == 'other', minHeight: 54, onTap: () => setState(() => _where = 'other')),
+          OptionTile(title: 'Somewhere else'.tr, selected: _where == 'other', minHeight: 54, onTap: () => setState(() => _where = 'other')),
           const SizedBox(height: 18),
           Row(children: [
             Expanded(child: SecondaryButton('Not yet', onPressed: () => Navigator.of(context).pop(false))),
@@ -586,7 +586,7 @@ Future<void> showSubmittedDialog(BuildContext context, {required bool isEdit}) a
           ]),
         ),
         const SizedBox(height: 18),
-        Text('Sent for review', style: AppText.display(26)),
+        Text('Sent for review'.tr, style: AppText.display(26)),
         const SizedBox(height: 8),
         Text(
           isEdit ? 'Our team will check your changes. We will notify you when it is live again.' : 'Our team will check your listing. We will notify you as soon as it is live.',
@@ -598,11 +598,11 @@ Future<void> showSubmittedDialog(BuildContext context, {required bool isEdit}) a
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AppColors.ground, borderRadius: BorderRadius.circular(16)),
           child: Column(children: [
-            _TimelineRow(label: 'Submitted', state: 2),
+            _TimelineRow(label: 'Submitted'.tr, state: 2),
             const SizedBox(height: 12),
-            _TimelineRow(label: 'Team review', state: 1),
+            _TimelineRow(label: 'Team review'.tr, state: 1),
             const SizedBox(height: 12),
-            _TimelineRow(label: 'Live for buyers', state: 0),
+            _TimelineRow(label: 'Live for buyers'.tr, state: 0),
           ]),
         ),
         const SizedBox(height: 18),
@@ -646,7 +646,7 @@ class _TimelineRow extends StatelessWidget {
           child: state == 2 ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null,
         ),
         const SizedBox(width: 10),
-        Expanded(child: Text(label, style: AppText.body(14, weight: state == 0 ? FontWeight.w500 : FontWeight.w600, color: state == 0 ? AppColors.greyMid : AppColors.midnight))),
+        Expanded(child: Text(label.tr, style: AppText.body(14, weight: state == 0 ? FontWeight.w500 : FontWeight.w600, color: state == 0 ? AppColors.greyMid : AppColors.midnight))),
         if (state == 1) const Pill.saffronTint('Now'),
       ]);
 }

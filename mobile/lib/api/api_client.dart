@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../config.dart';
+import '../i18n/i18n.dart';
 
 class ApiException implements Exception {
   final int? status;
@@ -114,11 +115,11 @@ class ApiClient {
       return res.data as T;
     } on DioException catch (e) {
       final data = e.response?.data;
-      var msg = 'Network error. Check your internet connection.';
+      var msg = 'Network error. Check your internet connection.'.tr;
       if (data is Map && data['message'] != null) {
         msg = data['message'] is List ? (data['message'] as List).join(', ') : data['message'].toString();
       } else if (e.response != null) {
-        msg = 'Something went wrong (${e.response!.statusCode})';
+        msg = 'Something went wrong ({code})'.trf({'code': e.response!.statusCode});
       }
       throw ApiException(e.response?.statusCode, msg);
     }

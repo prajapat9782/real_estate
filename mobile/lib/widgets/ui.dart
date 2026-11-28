@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import '../i18n/i18n.dart';
 
 // ---------------------------------------------------------------- buttons
 
@@ -36,7 +37,7 @@ class PrimaryButton extends StatelessWidget {
             ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[Icon(icon, size: 19), const SizedBox(width: 8)],
-                Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+                Flexible(child: Text(label.tr, overflow: TextOverflow.ellipsis)),
                 if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 19)],
               ]),
       ),
@@ -68,7 +69,7 @@ class SecondaryButton extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 19), const SizedBox(width: 8)],
-          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(label.tr, overflow: TextOverflow.ellipsis)),
         ]),
       ),
     );
@@ -91,7 +92,7 @@ class QuietButton extends StatelessWidget {
           minimumSize: const Size(44, 44),
           textStyle: AppText.body(15, weight: FontWeight.w600).copyWith(decoration: underline ? TextDecoration.underline : null),
         ),
-        child: Text(label),
+        child: Text(label.tr),
       );
 }
 
@@ -109,9 +110,9 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: tooltip,
+        label: tooltip.tr,
         child: Tooltip(
-          message: tooltip,
+          message: tooltip.tr,
           child: Material(
             color: background,
             shape: CircleBorder(side: outlined ? const BorderSide(color: AppColors.line) : BorderSide.none),
@@ -139,7 +140,7 @@ class BackArrow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(left: 0),
           child: IconButton(
-            tooltip: icon == Icons.close_rounded ? 'Close' : 'Back',
+            tooltip: (icon == Icons.close_rounded ? 'Close' : 'Back').tr,
             onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
             icon: Icon(icon, size: 22, color: AppColors.midnight),
             style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
@@ -177,7 +178,7 @@ class Pill extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: size + 2, color: fg), const SizedBox(width: 4)],
-          Text(text, style: AppText.body(size, weight: FontWeight.w600, color: fg)),
+          Text(text.tr, style: AppText.body(size, weight: FontWeight.w600, color: fg)),
         ]),
       );
 }
@@ -208,7 +209,7 @@ class SelectChip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Center(
                 widthFactor: 1,
-                child: Text(label, style: AppText.body(14, weight: FontWeight.w600, color: selected ? Colors.white : AppColors.midnight)),
+                child: Text(label.tr, style: AppText.body(14, weight: FontWeight.w600, color: selected ? Colors.white : AppColors.midnight)),
               ),
             ),
           ),
@@ -247,7 +248,7 @@ class SegmentedTabs<T> extends StatelessWidget {
                       borderRadius: BorderRadius.circular(9),
                       boxShadow: v == value ? const [BoxShadow(color: Color(0x1F111827), blurRadius: 3, offset: Offset(0, 1))] : null,
                     ),
-                    child: Text(label, style: AppText.body(14, weight: FontWeight.w600, color: v == value ? AppColors.midnight : AppColors.grey)),
+                    child: Text(label.tr, style: AppText.body(14, weight: FontWeight.w600, color: v == value ? AppColors.midnight : AppColors.grey)),
                   ),
                 ),
               ),
@@ -288,8 +289,8 @@ class OptionTile extends StatelessWidget {
                 if (leading != null) ...[leading!, const SizedBox(width: 12)],
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(title, style: AppText.body(15, weight: FontWeight.w600)),
-                    if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: AppText.body(13, color: AppColors.grey))],
+                    Text(title.tr, style: AppText.body(15, weight: FontWeight.w600)),
+                    if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!.tr, style: AppText.body(13, color: AppColors.grey))],
                   ]),
                 ),
                 const SizedBox(width: 8),
@@ -336,8 +337,8 @@ class SwitchRow extends StatelessWidget {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: AppText.body(15, weight: FontWeight.w600)),
-                  if (hint != null) ...[const SizedBox(height: 2), Text(hint!, style: AppText.body(12, color: AppColors.grey))],
+                  Text(label.tr, style: AppText.body(15, weight: FontWeight.w600)),
+                  if (hint != null) ...[const SizedBox(height: 2), Text(hint!.tr, style: AppText.body(12, color: AppColors.grey))],
                 ]),
               ),
               Switch(
@@ -386,8 +387,8 @@ class ScreenTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: AppText.display(size, height: 1.15)),
-        if (subtitle != null) ...[const SizedBox(height: 6), Text(subtitle!, style: AppText.body(14, color: AppColors.grey, height: 1.5))],
+        Text(title.tr, style: AppText.display(size, height: 1.15)),
+        if (subtitle != null) ...[const SizedBox(height: 6), Text(subtitle!.tr, style: AppText.body(14, color: AppColors.grey, height: 1.5))],
       ]);
 }
 
@@ -398,7 +399,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text.toUpperCase(), style: AppText.body(12, weight: FontWeight.w600, color: AppColors.grey).copyWith(letterSpacing: 0.6)),
+        child: Text(I18n.lang == 'hi' ? text.tr : text.toUpperCase(), style: AppText.body(12, weight: FontWeight.w600, color: AppColors.grey).copyWith(letterSpacing: 0.6)),
       );
 }
 
@@ -411,8 +412,8 @@ class FieldLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Text.rich(TextSpan(children: [
-          TextSpan(text: text, style: AppText.body(14, weight: FontWeight.w600)),
-          if (optional != null) TextSpan(text: ' ($optional)', style: AppText.body(14, color: AppColors.grey)),
+          TextSpan(text: text.tr, style: AppText.body(14, weight: FontWeight.w600)),
+          if (optional != null) TextSpan(text: ' (${optional!.tr})', style: AppText.body(14, color: AppColors.grey)),
         ])),
       );
 }
@@ -431,7 +432,7 @@ class InfoBox extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, size: 20, color: warning ? AppColors.saffronText : AppColors.teal),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: AppText.body(13, color: warning ? AppColors.saffronDeep : AppColors.tealDeep, height: 1.45))),
+          Expanded(child: Text(text.tr, style: AppText.body(13, color: warning ? AppColors.saffronDeep : AppColors.tealDeep, height: 1.45))),
         ]),
       );
 }
@@ -487,7 +488,7 @@ class StateView extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             IconBadge(icon, solid: AppColors.fill, tint: AppColors.ground, ring: Colors.white, iconColor: AppColors.grey, size: 76),
             const SizedBox(height: 20),
-            Text(message, textAlign: TextAlign.center, style: AppText.body(15, color: AppColors.grey, height: 1.5)),
+            Text(message.tr, textAlign: TextAlign.center, style: AppText.body(15, color: AppColors.grey, height: 1.5)),
             if (onRetry != null) ...[const SizedBox(height: 16), SecondaryButton(retryLabel, onPressed: onRetry, height: 44)],
           ]),
         ),
@@ -610,5 +611,5 @@ class _Blurred extends StatelessWidget {
 void showToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(SnackBar(content: Text(message.tr)));
 }

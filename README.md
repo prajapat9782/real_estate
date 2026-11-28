@@ -44,6 +44,9 @@ npm run dev                   # http://localhost:3001
 ```
 Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: home, search + filters, property detail, login/signup, saved, profile, enquiries, notifications, help, coaching, My listings aur 4-step "Add property" wizard. Phone par niche 4 tabs aate hain, desktop par upar nav. Shared UI pieces `web/src/components/ui.tsx` aur dialogs `web/src/components/dialogs.tsx` mein hain.
 
+### Hindi / English
+English text hi translation ki key hai. Hindi yahan hai: website `web/src/lib/i18n/hi.json`, app `mobile/assets/i18n/hi.json`. Naya text jodte waqt web par `t('...')` aur app mein `'...'.tr` lagao, phir dono JSON mein Hindi line jodo (line na ho to English dikhega, kuch khaali nahi). Admin panel jaan-boojh kar sirf English mein hai.
+
 ### Step 4: Mobile app
 ```bash
 cd mobile

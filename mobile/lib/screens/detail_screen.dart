@@ -12,6 +12,7 @@ import '../state/prefs.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 /// 4 · Property detail: photo pager, key facts, amenities, safety tip, sticky price + contact bar.
 class DetailScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _DetailScreenState extends State<DetailScreen> {
         _error = null;
       });
     } on ApiException catch (e) {
-      setState(() => _error = e.status == 404 ? 'This property is no longer available.' : e.message);
+      setState(() => _error = e.status == 404 ? 'This property is no longer available.'.tr : e.message);
     }
   }
 
@@ -61,7 +62,7 @@ class _DetailScreenState extends State<DetailScreen> {
         await _api.delete<void>('/saved/${widget.id}');
       } else {
         await _api.put<void>('/saved/${widget.id}');
-        if (mounted) showToast(context, 'Saved. Find it in the Saved tab.');
+        if (mounted) showToast(context, 'Saved. Find it in the Saved tab.'.tr);
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -96,10 +97,10 @@ class _DetailScreenState extends State<DetailScreen> {
       if (p.bathrooms != null) ('${p.bathrooms}', 'bathrooms'),
     ].take(4).toList();
     final extra = <(String, String)>[
-      ('Type', '${categoryLabel[p.category]} for ${p.listingType}'),
+      ('Type', (p.listingType == 'rent' ? '{type} for rent' : '{type} for sale').trf({'type': categoryLabel[p.category]})),
       if (p.availableFrom != null) ('Available from', p.availableFrom!),
-      if (p.lockInMonths != null) ('Lock-in', '${p.lockInMonths} months'),
-      if (p.noticePeriodDays != null) ('Notice', '${p.noticePeriodDays} days'),
+      if (p.lockInMonths != null) ('Lock-in', '{n} months'.trf({'n': p.lockInMonths})),
+      if (p.noticePeriodDays != null) ('Notice period', '{n} days'.trf({'n': p.noticePeriodDays})),
       ('Posted by', sellerLabel[p.postedAs] ?? p.postedAs),
     ];
 
@@ -122,9 +123,9 @@ class _DetailScreenState extends State<DetailScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      CircleIconButton(Icons.arrow_back_ios_new_rounded, tooltip: 'Back', shadow: true, onPressed: () => context.pop()),
+                      CircleIconButton(Icons.arrow_back_ios_new_rounded, tooltip: 'Back'.tr, shadow: true, onPressed: () => context.pop()),
                       const Spacer(),
-                      CircleIconButton(Icons.ios_share_rounded, tooltip: 'Share', shadow: true, onPressed: () {
+                      CircleIconButton(Icons.ios_share_rounded, tooltip: 'Share'.tr, shadow: true, onPressed: () {
                         final text = 'Check this place on RoomSetu: ${p.title}, ${p.locality} (#${p.listingNo})';
                         launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
                       }),
@@ -156,7 +157,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 6, children: [
                     const Icon(Icons.place_outlined, size: 16, color: AppColors.grey),
                     Text('${p.locality}, ${cityName(p.city)}', style: AppText.body(14, color: AppColors.grey)),
-                    if (coaching != null) Pill.saffron('${formatKm(distanceKm(coaching.lat, coaching.lng, p.lat, p.lng))} from ${coaching.name}'),
+                    if (coaching != null) Pill.saffron('{km} from {place}'.trf({'km': formatKm(distanceKm(coaching.lat, coaching.lng, p.lat, p.lng)), 'place': coaching.name})),
                   ]),
                   if (facts.isNotEmpty) ...[
                     const SizedBox(height: 20),
@@ -168,9 +169,9 @@ class _DetailScreenState extends State<DetailScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                             decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.line)),
                             child: Column(children: [
-                              Text(facts[i].$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.display(16)),
+                              Text(facts[i].$1.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.display(16)),
                               const SizedBox(height: 4),
-                              Text(facts[i].$2, style: AppText.body(11, weight: FontWeight.w500, color: AppColors.grey)),
+                              Text(facts[i].$2.tr, style: AppText.body(11, weight: FontWeight.w500, color: AppColors.grey)),
                             ]),
                           ),
                         ),
@@ -179,7 +180,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ],
                   if (p.amenities.isNotEmpty) ...[
                     const SizedBox(height: 22),
-                    Text('What you get', style: AppText.body(15, weight: FontWeight.w600)),
+                    Text('What you get'.tr, style: AppText.body(15, weight: FontWeight.w600)),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       for (final a in p.amenities)
@@ -196,7 +197,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ],
                   if (p.description != null && p.description!.trim().isNotEmpty) ...[
                     const SizedBox(height: 22),
-                    Text('About', style: AppText.body(15, weight: FontWeight.w600)),
+                    Text('About'.tr, style: AppText.body(15, weight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     Text(p.description!, style: AppText.body(14, color: AppColors.label, height: 1.55)),
                   ],
@@ -206,7 +207,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       constraints: const BoxConstraints(minHeight: 44),
                       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.hairline))),
                       child: Row(children: [
-                        Expanded(child: Text(k, style: AppText.body(14, color: AppColors.grey))),
+                        Expanded(child: Text(k.tr, style: AppText.body(14, color: AppColors.grey))),
                         Text(v, style: AppText.body(14, weight: FontWeight.w600)),
                       ]),
                     ),
@@ -224,7 +225,7 @@ class _DetailScreenState extends State<DetailScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              p.nearbyLandmarks.isEmpty ? 'See on map' : 'Near ${p.nearbyLandmarks.join(', ')}',
+                              p.nearbyLandmarks.isEmpty ? 'See on map'.tr : 'Near {place}'.trf({'place': p.nearbyLandmarks.join(', ')}),
                               style: AppText.body(14, weight: FontWeight.w600, color: AppColors.tealDeep),
                             ),
                           ),
@@ -256,7 +257,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       TextSpan(text: formatPrice(p.price), style: AppText.display(20)),
                       TextSpan(text: priceSuffix(p.priceUnit), style: AppText.body(12, color: AppColors.grey)),
                     ])),
-                    Text(p.deposit > 0 ? 'Deposit ${formatPrice(p.deposit)}' : (p.priceNegotiable ? 'Negotiable' : 'No deposit'), style: AppText.body(12, color: AppColors.grey)),
+                    Text(p.deposit > 0 ? 'Deposit {amount}'.trf({'amount': formatPrice(p.deposit)}) : (p.priceNegotiable ? 'Negotiable' : 'No deposit').tr, style: AppText.body(12, color: AppColors.grey)),
                   ]),
                 ),
                 SizedBox(
@@ -269,7 +270,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       side: const BorderSide(color: AppColors.teal, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    child: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.teal, semanticLabel: 'WhatsApp support'),
+                    child: Icon(Icons.chat_bubble_outline_rounded, color: AppColors.teal, semanticLabel: 'WhatsApp support'.tr),
                   ),
                 ),
                 const SizedBox(width: 10),

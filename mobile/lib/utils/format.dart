@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 
+import '../i18n/i18n.dart';
 import '../models.dart';
 
 final _inr = NumberFormat.decimalPattern('en_IN');
@@ -16,12 +17,14 @@ String formatPrice(int n) {
 }
 
 String priceSuffix(String unit) => switch (unit) {
-      'per_month' => '/month',
-      'per_bed_month' => '/bed/month',
+      'per_month' => '/month'.tr,
+      'per_bed_month' => '/bed/month'.tr,
       _ => '',
     };
 
-const categoryLabel = {
+/// Labels are getters so they follow the chosen language.
+Map<String, String> get categoryLabel => _tr(_categoryLabel);
+const _categoryLabel = {
   'flat': 'Flat',
   'house': 'House',
   'room': 'Room',
@@ -31,14 +34,16 @@ const categoryLabel = {
   'commercial': 'Commercial',
 };
 
-const sellerLabel = {
+Map<String, String> get sellerLabel => _tr(_sellerLabel);
+const _sellerLabel = {
   'owner': 'Owner',
   'broker': 'Broker / Agent',
   'pg_owner': 'PG / Hostel owner',
   'builder': 'Builder',
 };
 
-const statusLabel = {
+Map<String, String> get statusLabel => _tr(_statusLabel);
+const _statusLabel = {
   'pending': 'Under review',
   'active': 'Live',
   'rejected': 'Needs changes',
@@ -47,7 +52,8 @@ const statusLabel = {
   'sold': 'Sold',
 };
 
-const amenityLabel = {
+Map<String, String> get amenityLabel => _tr(_amenityLabel);
+const _amenityLabel = {
   'wifi': 'WiFi', 'ac': 'AC', 'cooler': 'Cooler', 'geyser': 'Geyser', 'parking': 'Parking',
   'power_backup': 'Power backup', 'lift': 'Lift', 'cctv': 'CCTV', 'security_guard': 'Security guard',
   'warden': 'Warden', 'laundry': 'Laundry', 'housekeeping': 'Housekeeping', 'ro_water': 'RO water',
@@ -56,46 +62,49 @@ const amenityLabel = {
   'balcony': 'Balcony', 'kitchen': 'Kitchen',
 };
 
-String cityName(String slug) => slug.isEmpty ? slug : slug[0].toUpperCase() + slug.substring(1);
+Map<String, String> _tr(Map<String, String> m) => m.map((k, v) => MapEntry(k, v.tr));
+
+String cityName(String slug) => slug.isEmpty ? slug : (slug[0].toUpperCase() + slug.substring(1)).tr;
 
 List<String> shortSpecs(Property p) => [
       if (p.bhk != null) '${p.bhk} BHK',
-      if (p.sharing != null) p.sharing == 1 ? 'Single room' : '${p.sharing} sharing',
+      if (p.sharing != null) p.sharing == 1 ? 'Single room'.tr : '{n} sharing'.trf({'n': p.sharing}),
       if (p.furnishing != null)
         switch (p.furnishing) {
-          'fully' => 'Furnished',
-          'semi' => 'Semi-furnished',
-          _ => 'Unfurnished',
+          'fully' => 'Furnished'.tr,
+          'semi' => 'Semi-furnished'.tr,
+          _ => 'Unfurnished'.tr,
         },
-      if (p.genderPreference != 'any') p.genderPreference == 'male' ? 'Boys' : 'Girls',
-      if (p.foodIncluded) 'Food included',
-      if (p.areaSqft != null) '${p.areaSqft} sq ft',
+      if (p.genderPreference != 'any') (p.genderPreference == 'male' ? 'Boys' : 'Girls').tr,
+      if (p.foodIncluded) 'Food included'.tr,
+      if (p.areaSqft != null) '{n} sq ft'.trf({'n': p.areaSqft}),
     ];
 
 /// "/bed", "/month" or "" (sale) for compact price labels.
 String shortSuffix(String unit) => switch (unit) {
-      'per_month' => '/month',
-      'per_bed_month' => '/bed',
+      'per_month' => '/month'.tr,
+      'per_bed_month' => '/bed'.tr,
       _ => '',
     };
 
 /// 1.2 km / 800 m
-String formatKm(double km) => km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
+String formatKm(double km) => km < 1 ? '{n} m'.trf({'n': (km * 1000).round()}) : '{n} km'.trf({'n': km.toStringAsFixed(1)});
 
 String timeAgo(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'Just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  if (d.inHours < 24) return '${d.inHours} hr ago';
-  if (d.inDays == 1) return 'Yesterday';
-  if (d.inDays < 7) return '${d.inDays} days ago';
+  if (d.inMinutes < 1) return 'Just now'.tr;
+  if (d.inMinutes < 60) return '{n} min ago'.trf({'n': d.inMinutes});
+  if (d.inHours < 24) return '{n} hr ago'.trf({'n': d.inHours});
+  if (d.inDays == 1) return 'Yesterday'.tr;
+  if (d.inDays < 7) return '{n} days ago'.trf({'n': d.inDays});
   return DateFormat('d MMM').format(t);
 }
 
 String initials(String? name, String phone) {
   final n = (name ?? '').trim();
   if (n.isEmpty) return phone.substring(phone.length - 2);
-  final parts = n.split(RegExp(r'\s+'));
+  final parts = n.split(RegExp(r'\s+')).map((w) => w.replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '')).where((w) => w.isNotEmpty).toList();
+  if (parts.isEmpty) return phone.substring(phone.length - 2);
   return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
 }
 

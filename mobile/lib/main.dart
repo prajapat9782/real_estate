@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'api/api_client.dart';
 import 'config.dart';
+import 'i18n/i18n.dart';
 import 'router.dart';
 import 'services/push_service.dart';
 import 'state/auth_state.dart';
@@ -14,6 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final api = ApiClient(TokenStore());
+  await I18n.load();
   final prefs = PrefsState();
   await prefs.load();
   final data = AppData(api);

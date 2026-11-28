@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../i18n/i18n.dart';
+
 class SavedPlace {
   final String name;
   final double lat;
@@ -23,6 +25,7 @@ class PrefsState extends ChangeNotifier {
     _p = await SharedPreferences.getInstance();
     city = _p.getString('city') ?? 'kota';
     language = _p.getString('language') ?? 'en';
+    I18n.lang = language;
     onboarded = _p.getBool('onboarded') ?? false;
     signupDone = _p.getBool('signupDone') ?? false;
     locationAsked = _p.getBool('locationAsked') ?? false;
@@ -54,6 +57,7 @@ class PrefsState extends ChangeNotifier {
 
   Future<void> setLanguage(String v) async {
     language = v;
+    I18n.setLang(v);
     await _p.setString('language', v);
     notifyListeners();
   }

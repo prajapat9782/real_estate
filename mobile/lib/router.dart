@@ -12,6 +12,7 @@ import 'state/auth_state.dart';
 import 'state/data.dart';
 import 'state/prefs.dart';
 import 'theme.dart';
+import 'i18n/i18n.dart';
 
 /// Tabs: Search · Saved · My listings · Profile. Guests can browse; account pages send them to /welcome first.
 GoRouter buildRouter(AuthState auth, PrefsState prefs) {
@@ -102,13 +103,13 @@ class _Shell extends StatelessWidget {
             selectedIndex: shell.currentIndex,
             onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
             destinations: [
-              const NavigationDestination(icon: Icon(Icons.search_rounded), label: 'Search'),
-              const NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Saved'),
-              const NavigationDestination(icon: Icon(Icons.home_work_outlined), selectedIcon: Icon(Icons.home_work_rounded), label: 'My listings'),
+              NavigationDestination(icon: Icon(Icons.search_rounded), label: 'Search'.tr),
+              NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Saved'.tr),
+              NavigationDestination(icon: Icon(Icons.home_work_outlined), selectedIcon: Icon(Icons.home_work_rounded), label: 'My listings'.tr),
               NavigationDestination(
                 icon: Badge(isLabelVisible: unread > 0, backgroundColor: AppColors.saffron, smallSize: 8, child: const Icon(Icons.person_outline_rounded)),
                 selectedIcon: const Icon(Icons.person_rounded),
-                label: 'Profile',
+                label: 'Profile'.tr,
               ),
             ],
           ),

@@ -13,6 +13,7 @@ import '../state/prefs.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 class _Logo extends StatelessWidget {
   const _Logo();
@@ -31,10 +32,10 @@ class _Logo extends StatelessWidget {
 
 Widget _terms() => Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'By continuing you agree to our ', style: AppText.body(12, color: AppColors.grey)),
-        TextSpan(text: 'Terms', style: AppText.body(12, weight: FontWeight.w600, color: AppColors.tealDark)),
-        TextSpan(text: ' and ', style: AppText.body(12, color: AppColors.grey)),
-        TextSpan(text: 'Privacy Policy', style: AppText.body(12, weight: FontWeight.w600, color: AppColors.tealDark)),
+        TextSpan(text: 'By continuing you agree to our '.tr, style: AppText.body(12, color: AppColors.grey)),
+        TextSpan(text: 'Terms'.tr, style: AppText.body(12, weight: FontWeight.w600, color: AppColors.tealDark)),
+        TextSpan(text: ' and '.tr, style: AppText.body(12, color: AppColors.grey)),
+        TextSpan(text: 'Privacy Policy'.tr, style: AppText.body(12, weight: FontWeight.w600, color: AppColors.tealDark)),
       ]),
       textAlign: TextAlign.center,
     );
@@ -73,12 +74,12 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                   Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: 'New city?\n', style: AppText.display(34, height: 1.12)),
-                      TextSpan(text: 'Find your room in a day.', style: AppText.display(34, height: 1.12, color: AppColors.teal)),
+                      TextSpan(text: 'New city?\n'.tr, style: AppText.display(34, height: 1.12)),
+                      TextSpan(text: 'Find your room in a day.'.tr, style: AppText.display(34, height: 1.12, color: AppColors.teal)),
                     ]),
                   ),
                   const SizedBox(height: 12),
-                  Text('PGs, hostels, rooms and flats in Kota, Jaipur, Sikar, Ajmer and Delhi. Every listing is checked by our team.',
+                  Text('PGs, hostels, rooms and flats in Kota, Jaipur, Sikar, Ajmer and Delhi. Every listing is checked by our team.'.tr,
                       style: AppText.body(16, color: AppColors.grey, height: 1.5)),
                   const SizedBox(height: 28),
                   PrimaryButton('Continue with mobile number', icon: Icons.smartphone_rounded, height: 54, onPressed: () {
@@ -136,12 +137,12 @@ class _HeroCards extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Boys PG · 2 sharing', style: AppText.body(14, weight: FontWeight.w600)),
-                  Text('Talwandi, Kota', style: AppText.body(12, color: AppColors.grey)),
+                  Text('Boys PG · 2 sharing'.tr, style: AppText.body(14, weight: FontWeight.w600)),
+                  Text('Talwandi, Kota'.tr, style: AppText.body(12, color: AppColors.grey)),
                   const SizedBox(height: 2),
                   Text.rich(TextSpan(children: [
                     TextSpan(text: '₹8,500', style: AppText.body(14, weight: FontWeight.w700)),
-                    TextSpan(text: '/bed/month', style: AppText.body(12, color: AppColors.grey)),
+                    TextSpan(text: '/bed/month'.tr, style: AppText.body(12, color: AppColors.grey)),
                   ])),
                 ]),
               ),
@@ -161,8 +162,8 @@ class _HeroCards extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [Pill.green('No brokerage', size: 11), SizedBox(width: 6), Pill.teal('Verified', size: 11)]),
               const SizedBox(height: 8),
-              Text('1 BHK near Malviya Nagar', style: AppText.body(14, weight: FontWeight.w600)),
-              Text('Jaipur · Available now', style: AppText.body(12, color: AppColors.grey)),
+              Text('1 BHK near Malviya Nagar'.tr, style: AppText.body(14, weight: FontWeight.w600)),
+              Text('Jaipur · Available now'.tr, style: AppText.body(12, color: AppColors.grey)),
             ]),
           ),
         ),
@@ -220,7 +221,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
               const BackArrow(),
               Expanded(
                 child: ListView(padding: const EdgeInsets.only(left: 10, top: 20), children: [
-                  const ScreenTitle('Enter your mobile number', size: 30, subtitle: 'We will send a 6-digit OTP. No password needed. New here? This creates your account.'),
+                  ScreenTitle('Enter your mobile number', size: 30, subtitle: 'We will send a 6-digit OTP. No password needed. New here? This creates your account.'.tr),
                   const SizedBox(height: 32),
                   const FieldLabel('Mobile number'),
                   TextField(
@@ -247,7 +248,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                     onSubmitted: (_) => _digits.length == 10 ? _send() : null,
                   ),
                   const SizedBox(height: 8),
-                  Text(_error ?? '10-digit number. We will never share it.', style: AppText.body(13, color: _error != null ? AppColors.red : AppColors.grey)),
+                  Text(_error ?? '10-digit number. We will never share it.'.tr, style: AppText.body(13, color: _error != null ? AppColors.red : AppColors.grey)),
                   const SizedBox(height: 24),
                   const InfoBox('Your number is never shown to owners or brokers. Our support team helps you with every property.'),
                 ]),
@@ -353,7 +354,7 @@ class _OtpScreenState extends State<OtpScreen> {
       final res = await context.read<AuthState>().requestOtp(widget.phone);
       setState(() => _left = res.resendAfter);
       _tick();
-      if (mounted) showToast(context, 'New OTP sent');
+      if (mounted) showToast(context, 'New OTP sent'.tr);
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.message);
     }
@@ -370,10 +371,10 @@ class _OtpScreenState extends State<OtpScreen> {
             const BackArrow(),
             Expanded(
               child: ListView(padding: const EdgeInsets.only(left: 10, top: 20), children: [
-                Text('Verify your number', style: AppText.display(30, height: 1.15)),
+                Text('Verify your number'.tr, style: AppText.display(30, height: 1.15)),
                 const SizedBox(height: 10),
                 Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  Text('Enter the 6-digit code sent to ', style: AppText.body(15, color: AppColors.grey, height: 1.5)),
+                  Text('Enter the 6-digit code sent to '.tr, style: AppText.body(15, color: AppColors.grey, height: 1.5)),
                   Text(_pretty, style: AppText.body(15, weight: FontWeight.w600)),
                   QuietButton('Change', onPressed: () => context.pop()),
                 ]),
@@ -430,7 +431,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     Row(children: [
                       const Icon(Icons.schedule_rounded, size: 16, color: AppColors.grey),
                       const SizedBox(width: 6),
-                      Text('Resend in 0:${_left.toString().padLeft(2, '0')}', style: AppText.body(14, weight: FontWeight.w500, color: AppColors.grey)),
+                      Text('Resend in {time}'.trf({'time': '0:${_left.toString().padLeft(2, '0')}'}), style: AppText.body(14, weight: FontWeight.w500, color: AppColors.grey)),
                     ])
                   else
                     QuietButton('Resend OTP', onPressed: _resend),
@@ -511,37 +512,37 @@ class _SignupScreenState extends State<SignupScreen> {
               child: ListView(children: [
                 Align(alignment: Alignment.centerLeft, child: Pill.teal('${prettyPhone(user?.phone ?? '')} verified', icon: Icons.check_circle_outline_rounded, size: 13)),
                 const SizedBox(height: 16),
-                const ScreenTitle('Welcome! Tell us a little about you', size: 28, subtitle: 'Takes 20 seconds. You can change this later in your profile.'),
+                ScreenTitle('Welcome! Tell us a little about you', size: 28, subtitle: 'Takes 20 seconds. You can change this later in your profile.'.tr),
                 const SizedBox(height: 22),
                 const FieldLabel('Your name'),
-                TextField(controller: _name, textCapitalization: TextCapitalization.words, autofillHints: const [AutofillHints.name], decoration: const InputDecoration(hintText: 'Full name')),
+                TextField(controller: _name, textCapitalization: TextCapitalization.words, autofillHints: const [AutofillHints.name], decoration: InputDecoration(hintText: 'Full name'.tr)),
                 const SizedBox(height: 20),
-                Text('What brings you here?', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
+                Text('What brings you here?'.tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
                 const SizedBox(height: 8),
                 OptionTile(
-                  title: 'I am looking for a place',
-                  subtitle: 'PG, hostel, room or flat to rent or buy',
+                  title: 'I am looking for a place'.tr,
+                  subtitle: 'PG, hostel, room or flat to rent or buy'.tr,
                   selected: _intent == 'find',
                   leading: _IntentIcon(Icons.search_rounded, _intent == 'find'),
                   onTap: () => setState(() => _intent = 'find'),
                 ),
                 const SizedBox(height: 8),
                 OptionTile(
-                  title: 'I want to list a property',
-                  subtitle: 'Owner, PG / hostel, broker or builder',
+                  title: 'I want to list a property'.tr,
+                  subtitle: 'Owner, PG / hostel, broker or builder'.tr,
                   selected: _intent == 'list',
                   leading: _IntentIcon(Icons.add_home_outlined, _intent == 'list'),
                   onTap: () => setState(() => _intent = 'list'),
                 ),
                 const SizedBox(height: 20),
                 if (_intent == 'find') ...[
-                  Text('Which city are you moving to?', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
+                  Text('Which city are you moving to?'.tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final c in cities) SelectChip(c.name, selected: _city == c.slug, onTap: () => setState(() => _city = c.slug)),
                   ]),
                 ] else ...[
-                  Text('You are a…', style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
+                  Text('You are a…'.tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
                   const SizedBox(height: 10),
                   GridView.count(
                     crossAxisCount: 2,
@@ -556,7 +557,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text('Our team checks every listing before it goes live.', style: AppText.body(12, color: AppColors.grey)),
+                  Text('Our team checks every listing before it goes live.'.tr, style: AppText.body(12, color: AppColors.grey)),
                 ],
               ]),
             ),
@@ -596,7 +597,7 @@ class _SellerTile extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: Center(child: Text(label, style: AppText.body(14, weight: FontWeight.w600, color: selected ? AppColors.tealDark : AppColors.midnight))),
+          child: Center(child: Text(label.tr, style: AppText.body(14, weight: FontWeight.w600, color: selected ? AppColors.tealDark : AppColors.midnight))),
         ),
       );
 }

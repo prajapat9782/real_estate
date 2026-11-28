@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/ui.dart';
 import 'map_picker.dart';
+import '../i18n/i18n.dart';
 
 // ================================================================ 6 · My listings
 
@@ -68,9 +69,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const IconBadge.red(Icons.delete_outline_rounded),
           const SizedBox(height: 18),
-          Text('Delete this listing?', style: AppText.display(22)),
+          Text('Delete this listing?'.tr, style: AppText.display(22)),
           const SizedBox(height: 6),
-          Text('${p.title} and its photos, views and enquiries will be removed for good.', textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey, height: 1.5)),
+          Text('{title} and its photos, views and enquiries will be removed for good.'.trf({'title': p.title}), textAlign: TextAlign.center, style: AppText.body(14, color: AppColors.grey, height: 1.5)),
           const SizedBox(height: 18),
           Row(children: [
             Expanded(child: PrimaryButton('Keep it', height: 50, onPressed: () => Navigator.of(ctx).pop(false))),
@@ -121,9 +122,9 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('My listings', style: AppText.display(28)),
+                  Text('My listings'.tr, style: AppText.display(28)),
                   Text(
-                    '${user.mySellerRoles.map((r) => sellerLabel[r]).join(', ')}${user.isSellerVerified ? ' · Verified' : ''}',
+                    '${user.mySellerRoles.map((r) => sellerLabel[r]).join(', ')}${user.isSellerVerified ? ' · ${'Verified'.tr}' : ''}',
                     style: AppText.body(13, color: AppColors.grey),
                   ),
                 ]),
@@ -135,21 +136,21 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             ]),
             const SizedBox(height: 18),
             Row(children: [
-              Expanded(child: _StatTile(value: sum((p) => p.viewsCount), label: 'Views', bg: AppColors.tealTint, fg: AppColors.tealDark)),
+              Expanded(child: _StatTile(value: sum((p) => p.viewsCount), label: 'Views'.tr, bg: AppColors.tealTint, fg: AppColors.tealDark)),
               const SizedBox(width: 8),
-              Expanded(child: _StatTile(value: sum((p) => p.savesCount), label: 'Saves', bg: AppColors.fill, fg: AppColors.midnight)),
+              Expanded(child: _StatTile(value: sum((p) => p.savesCount), label: 'Saves'.tr, bg: AppColors.fill, fg: AppColors.midnight)),
               const SizedBox(width: 8),
-              Expanded(child: _StatTile(value: sum((p) => p.enquiriesCount), label: 'Enquiries', bg: AppColors.saffronTint, fg: AppColors.saffronText)),
+              Expanded(child: _StatTile(value: sum((p) => p.enquiriesCount), label: 'Enquiries'.tr, bg: AppColors.saffronTint, fg: AppColors.saffronText)),
             ]),
             const SizedBox(height: 6),
-            Text('All listings · all time', style: AppText.body(12, color: AppColors.grey)),
+            Text('All listings · all time'.tr, style: AppText.body(12, color: AppColors.grey)),
             const SizedBox(height: 14),
             Container(
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
-                  for (final (id, label) in [('all', 'All · ${items?.length ?? 0}'), ('live', 'Live · ${count('live')}'), ('review', 'In review · ${count('review')}'), ('off', 'Off · ${count('off')}')])
+                  for (final (id, label) in [('all', '${'All'.tr} · ${items?.length ?? 0}'), ('live', '${'Live'.tr} · ${count('live')}'), ('review', '${'In review'.tr} · ${count('review')}'), ('off', '${'Off'.tr} · ${count('off')}')])
                     InkWell(
                       onTap: () => setState(() => _tab = id),
                       child: Container(
@@ -211,7 +212,7 @@ class _StatTile extends StatelessWidget {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('$value', style: AppText.display(22, color: fg)),
-          Text(label, style: AppText.body(12, weight: FontWeight.w500, color: fg)),
+          Text(label.tr, style: AppText.body(12, weight: FontWeight.w500, color: fg)),
         ]),
       );
 }
@@ -240,7 +241,7 @@ class _ListingRow extends StatelessWidget {
       'rented' || 'sold' => p.approvedAt != null ? ('Make live', onLive) : null,
       _ => null,
     };
-    final statLine = p.status == 'pending' ? 'Usually approved within a day' : '${p.viewsCount ?? 0} views · ${p.enquiriesCount ?? 0} enquiries';
+    final statLine = p.status == 'pending' ? 'Usually approved within a day'.tr : '{views} views · {enquiries} enquiries'.trf({'views': p.viewsCount ?? 0, 'enquiries': p.enquiriesCount ?? 0});
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
@@ -267,14 +268,14 @@ class _ListingRow extends StatelessWidget {
               ]),
             ),
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: 'More'.tr,
               icon: const Icon(Icons.more_vert_rounded, color: AppColors.grey),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               onSelected: (v) => switch (v) { 'edit' => onEdit(), 'rented' => onRented(), 'delete' => onDelete(), _ => null },
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                if (p.status == 'active' || p.status == 'paused') PopupMenuItem(value: 'rented', child: Text(p.listingType == 'rent' ? 'Mark rented' : 'Mark sold')),
-                const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: AppColors.red))),
+                PopupMenuItem(value: 'edit', child: Text('Edit'.tr)),
+                if (p.status == 'active' || p.status == 'paused') PopupMenuItem(value: 'rented', child: Text((p.listingType == 'rent' ? 'Mark rented' : 'Mark sold').tr)),
+                PopupMenuItem(value: 'delete', child: Text('Delete'.tr, style: TextStyle(color: AppColors.red))),
               ],
             ),
           ]),
@@ -309,7 +310,7 @@ class _BecomeSeller extends StatelessWidget {
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 24, 20, 24), children: [
             const IconBadge(Icons.add_home_outlined),
             const SizedBox(height: 22),
-            const ScreenTitle('List your property', subtitle: 'Reach students and working people moving to your city. Tell us who you are to start.'),
+            ScreenTitle('List your property', subtitle: 'Reach students and working people moving to your city. Tell us who you are to start.'.tr),
             const SizedBox(height: 20),
             for (final (id, title, sub) in const [
               ('owner', 'Owner', 'I own the flat, house or room'),
@@ -443,12 +444,12 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
 
   String? _validate(int step) {
     if (step == 0) {
-      if (_title.text.trim().length < 10) return 'Add a title of at least 10 letters';
-      if (_locality.text.trim().length < 2) return 'Add the locality';
-      if (_point == null) return 'Pin the exact location';
+      if (_title.text.trim().length < 10) return 'Add a title of at least 10 letters'.tr;
+      if (_locality.text.trim().length < 2) return 'Add the locality'.tr;
+      if (_point == null) return 'Pin the exact location'.tr;
     }
-    if (step == 1 && _existingPhotos.length + _newPhotos.length == 0) return 'Add at least one photo';
-    if (step == 2 && (int.tryParse(_price.text) ?? 0) <= 0) return 'Add the price';
+    if (step == 1 && _existingPhotos.length + _newPhotos.length == 0) return 'Add at least one photo'.tr;
+    if (step == 2 && (int.tryParse(_price.text) ?? 0) <= 0) return 'Add the price'.tr;
     return null;
   }
 
@@ -476,7 +477,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
     }
     final city = context.read<AppData>().city(_city);
     final start = _point ?? (city != null ? LatLng(city.lat, city.lng) : const LatLng(25.2138, 75.8648));
-    final res = await pickOnMap(context, initial: start, title: 'Move the map so the pin is on your building');
+    final res = await pickOnMap(context, initial: start, title: 'Move the map so the pin is on your building'.tr);
     if (res != null) setState(() => _point = res);
   }
 
@@ -575,7 +576,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   BackArrow(icon: _step == 0 ? Icons.close_rounded : Icons.arrow_back_ios_new_rounded, onPressed: _back),
-                  Expanded(child: Text('Step ${_step + 1} of 4', textAlign: TextAlign.center, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.grey))),
+                  Expanded(child: Text('Step {n} of 4'.trf({'n': _step + 1}), textAlign: TextAlign.center, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.grey))),
                   const SizedBox(width: 44),
                 ]),
                 Padding(padding: const EdgeInsets.only(left: 12), child: StepBar(step: _step + 1)),
@@ -609,7 +610,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
                     child: PrimaryButton(cta[_step], trailingIcon: _step == 3 ? Icons.arrow_forward_rounded : null, busy: _submitting, onPressed: _step == 3 ? _submit : _next),
                   ),
                 ]),
-                if (_step == 3) ...[const SizedBox(height: 8), Text('Our team checks it before it goes live.', style: AppText.body(12, color: AppColors.grey))],
+                if (_step == 3) ...[const SizedBox(height: 8), Text('Our team checks it before it goes live.'.tr, style: AppText.body(12, color: AppColors.grey))],
               ]),
             ),
           ]),
@@ -652,8 +653,8 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(label, style: AppText.body(14, weight: FontWeight.w600)),
-                    Text(sub, style: AppText.body(11, color: _category == id ? AppColors.tealDark : AppColors.grey)),
+                    Text(label.tr, style: AppText.body(14, weight: FontWeight.w600)),
+                    Text(sub.tr, style: AppText.body(11, color: _category == id ? AppColors.tealDark : AppColors.grey)),
                   ]),
                 ),
               ),
@@ -662,7 +663,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
       ),
       const SizedBox(height: 20),
       const FieldLabel('Title'),
-      TextField(controller: _title, maxLength: 150, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'e.g. Boys PG · 2 sharing with food', counterText: '')),
+      TextField(controller: _title, maxLength: 150, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'e.g. Boys PG · 2 sharing with food'.tr, counterText: '')),
       const SizedBox(height: 16),
       const FieldLabel('City'),
       Wrap(spacing: 8, runSpacing: 8, children: [for (final c in cities) SelectChip(c.name, selected: _city == c.slug, onTap: () => setState(() => _city = c.slug))]),
@@ -676,13 +677,13 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
           controller: controller,
           focusNode: focus,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'e.g. Talwandi'),
+          decoration: InputDecoration(hintText: 'e.g. Talwandi'.tr),
           onChanged: (v) => _locality.text = v,
         ),
       ),
       const SizedBox(height: 16),
       const FieldLabel('Address', optional: 'optional'),
-      TextField(controller: _address, decoration: const InputDecoration(hintText: 'Building, street')),
+      TextField(controller: _address, decoration: InputDecoration(hintText: 'Building, street'.tr)),
       const SizedBox(height: 16),
       Material(
         color: _point != null ? AppColors.tealTint : AppColors.tealSoft,
@@ -702,18 +703,18 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_point != null ? 'Location pinned' : 'Pin the exact location', style: AppText.body(14, weight: FontWeight.w600)),
-                  Text(_point != null ? 'Tap to move the pin' : 'Move a pin on the map', style: AppText.body(12, color: AppColors.tealDark)),
+                  Text((_point != null ? 'Location pinned' : 'Pin the exact location').tr, style: AppText.body(14, weight: FontWeight.w600)),
+                  Text((_point != null ? 'Tap to move the pin' : 'Move a pin on the map').tr, style: AppText.body(12, color: AppColors.tealDark)),
                 ]),
               ),
-              IconButton(tooltip: 'Use my current location', onPressed: () => _pickLocation(current: true), icon: const Icon(Icons.my_location_rounded, color: AppColors.teal)),
+              IconButton(tooltip: 'Use my current location'.tr, onPressed: () => _pickLocation(current: true), icon: const Icon(Icons.my_location_rounded, color: AppColors.teal)),
             ]),
           ),
         ),
       ),
       const SizedBox(height: 16),
       const FieldLabel('Description', optional: 'optional'),
-      TextField(controller: _description, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Rooms, rules, what is nearby…')),
+      TextField(controller: _description, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'Rooms, rules, what is nearby…'.tr)),
     ];
   }
 
@@ -746,20 +747,20 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.add_a_photo_outlined, color: AppColors.teal),
                   const SizedBox(height: 6),
-                  Text('Add photos', style: AppText.body(13, weight: FontWeight.w600)),
+                  Text('Add photos'.tr, style: AppText.body(13, weight: FontWeight.w600)),
                 ]),
               ),
             ),
         ],
       ),
       const SizedBox(height: 10),
-      Text('$total of 15 added · the first photo is the cover', style: AppText.body(13, color: AppColors.grey)),
+      Text('{n} of {max} added · the first photo is the cover'.trf({'n': total, 'max': 15}), style: AppText.body(13, color: AppColors.grey)),
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AppColors.ground, borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Good photos to add', style: AppText.body(13, weight: FontWeight.w600)),
+          Text('Good photos to add'.tr, style: AppText.body(13, weight: FontWeight.w600)),
           const SizedBox(height: 8),
           for (final t in const ['Room with bed', 'Bathroom', 'Kitchen or mess', 'Building from outside'])
             Padding(
@@ -767,7 +768,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
               child: Row(children: [
                 const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.teal),
                 const SizedBox(width: 10),
-                Text(t, style: AppText.body(14)),
+                Text(t.tr, style: AppText.body(14)),
               ]),
             ),
         ]),
@@ -783,7 +784,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: AppColors.ground, borderRadius: BorderRadius.circular(20)),
         child: Column(children: [
-          Text(unit, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.grey)),
+          Text(unit.tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.grey)),
           const SizedBox(height: 6),
           Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
             Text('₹', style: AppText.display(28, color: AppColors.grey)),
@@ -840,8 +841,8 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
           SelectChip(label, selected: _furnishing == id, onTap: () => setState(() => _furnishing = id)),
       ]),
       const SizedBox(height: 10),
-      if (_isPg) SwitchRow(label: 'Food included', hint: 'Breakfast and dinner', value: _food, onChanged: (v) => setState(() => _food = v)),
-      SwitchRow(label: 'Price negotiable', hint: 'Support can discuss the price', value: _negotiable, onChanged: (v) => setState(() => _negotiable = v)),
+      if (_isPg) SwitchRow(label: 'Food included'.tr, hint: 'Breakfast and dinner'.tr, value: _food, onChanged: (v) => setState(() => _food = v)),
+      SwitchRow(label: 'Price negotiable'.tr, hint: 'Support can discuss the price'.tr, value: _negotiable, onChanged: (v) => setState(() => _negotiable = v)),
       const SizedBox(height: 18),
       const FieldLabel('What you offer'),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -861,17 +862,17 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
   }
 
   List<Widget> _review() {
-    final cityLabel = context.read<AppData>().city(_city)?.name ?? cityName(_city);
+    final cityLabel = context.read<AppData>().city(_city)?.name.tr ?? cityName(_city);
     final price = int.tryParse(_price.text) ?? 0;
     final photos = _existingPhotos.length + _newPhotos.length;
     final cover = _existingPhotos.isNotEmpty
         ? CachedNetworkImageProvider(_existingPhotos.first.thumbUrl) as ImageProvider
         : (_newPhotos.isNotEmpty ? MemoryImage(_newPhotos.first.bytes) : null);
     final rows = [
-      ('Details', '${categoryLabel[_category]} for ${_isRent ? 'rent' : 'sale'} · ${_locality.text}, $cityLabel', 0),
-      ('Photos', '$photos photo${photos == 1 ? '' : 's'} · cover set', 1),
-      ('Price', '${formatPrice(price)}${!_isRent ? '' : (_isPg ? '/bed' : '/month')}${(int.tryParse(_deposit.text) ?? 0) > 0 ? ' · deposit ${formatPrice(int.parse(_deposit.text))}' : ''}', 2),
-      ('Rules', [if (_isPg) '$_sharing per room', if (_isRent && _gender != 'any') (_gender == 'male' ? 'boys' : 'girls'), if (_isPg && _food) 'food included', '${_amenities.length} amenities'].join(' · '), 2),
+      ('Details', '${(_isRent ? '{type} for rent' : '{type} for sale').trf({'type': categoryLabel[_category]})} · ${_locality.text}, $cityLabel', 0),
+      ('Photos', '{n} photos · cover set'.trf({'n': photos}), 1),
+      ('Price', '${formatPrice(price)}${!_isRent ? '' : (_isPg ? '/bed' : '/month').tr}${(int.tryParse(_deposit.text) ?? 0) > 0 ? ' · ${'deposit {amount}'.trf({'amount': formatPrice(int.parse(_deposit.text))})}' : ''}', 2),
+      ('Rules', [if (_isPg) '{n} per room'.trf({'n': _sharing}), if (_isRent && _gender != 'any') (_gender == 'male' ? 'boys' : 'girls').tr, if (_isPg && _food) 'food included'.tr, '{n} amenities'.trf({'n': _amenities.length})].join(' · '), 2),
     ];
     return [
       Container(
@@ -912,7 +913,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(label, style: AppText.body(14, weight: FontWeight.w600)),
+                    Text(label.tr, style: AppText.body(14, weight: FontWeight.w600)),
                     Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(12, color: AppColors.grey)),
                   ]),
                 ),
@@ -939,7 +940,7 @@ class _PhotoTile extends StatelessWidget {
             right: 4,
             top: 4,
             child: IconButton(
-              tooltip: 'Remove photo',
+              tooltip: 'Remove photo'.tr,
               onPressed: onRemove,
               style: IconButton.styleFrom(backgroundColor: const Color(0x99111827), minimumSize: const Size(32, 32), padding: EdgeInsets.zero),
               icon: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
@@ -963,14 +964,14 @@ class _Stepper extends StatelessWidget {
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
         child: Row(children: [
           IconButton.filledTonal(
-            tooltip: 'Fewer',
+            tooltip: 'Fewer'.tr,
             onPressed: value > min ? () => onChanged(value - 1) : null,
             style: IconButton.styleFrom(backgroundColor: AppColors.fill, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             icon: const Icon(Icons.remove_rounded, color: AppColors.midnight),
           ),
           Expanded(child: Text('$value', textAlign: TextAlign.center, style: AppText.display(18))),
           IconButton.filledTonal(
-            tooltip: 'More',
+            tooltip: 'More'.tr,
             onPressed: value < max ? () => onChanged(value + 1) : null,
             style: IconButton.styleFrom(backgroundColor: AppColors.fill, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             icon: const Icon(Icons.add_rounded, color: AppColors.midnight),

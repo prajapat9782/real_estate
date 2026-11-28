@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../dialogs/dialogs.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
+import '../i18n/i18n.dart';
 
 /// Full-screen map with a fixed centre pin. Move the map, then confirm. Returns the chosen point.
-Future<LatLng?> pickOnMap(BuildContext context, {required LatLng initial, String title = 'Move the map to the exact spot'}) =>
-    Navigator.of(context).push<LatLng>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => _MapPicker(initial: initial, title: title)));
+Future<LatLng?> pickOnMap(BuildContext context, {required LatLng initial, String? title}) =>
+    Navigator.of(context).push<LatLng>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => _MapPicker(initial: initial, title: title ?? 'Move the map to the exact spot'.tr)));
 
 class _MapPicker extends StatefulWidget {
   final LatLng initial;
@@ -34,7 +35,7 @@ class _MapPickerState extends State<_MapPicker> {
             ),
             children: [
               TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'in.roomsetu.property_app'),
-              const SimpleAttributionWidget(source: Text('OpenStreetMap contributors')),
+              SimpleAttributionWidget(source: Text('OpenStreetMap contributors'.tr)),
             ],
           ),
           IgnorePointer(
@@ -62,7 +63,7 @@ class _MapPickerState extends State<_MapPicker> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-                CircleIconButton(Icons.close_rounded, tooltip: 'Close', shadow: true, onPressed: () => Navigator.of(context).pop()),
+                CircleIconButton(Icons.close_rounded, tooltip: 'Close'.tr, shadow: true, onPressed: () => Navigator.of(context).pop()),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Material(
@@ -82,7 +83,7 @@ class _MapPickerState extends State<_MapPicker> {
             child: SafeArea(
               top: false,
               child: Row(children: [
-                CircleIconButton(Icons.my_location_rounded, tooltip: 'My location', shadow: true, onPressed: () async {
+                CircleIconButton(Icons.my_location_rounded, tooltip: 'My location'.tr, shadow: true, onPressed: () async {
                   final pos = await askLocation(context);
                   if (pos != null) _map.move(LatLng(pos.latitude, pos.longitude), 17);
                 }),

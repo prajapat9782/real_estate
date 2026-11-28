@@ -9,6 +9,7 @@ import '../state/auth_state.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import 'ui.dart';
+import '../i18n/i18n.dart';
 
 /// Main listing card: photo with Verified / distance / save, then title, price, place and tags.
 class PropertyCard extends StatefulWidget {
@@ -56,7 +57,7 @@ class _PropertyCardState extends State<PropertyCard> {
   @override
   Widget build(BuildContext context) {
     final p = widget.p;
-    final tags = [if (p.noBrokerage) 'No brokerage', ...shortSpecs(p)].take(3).toList();
+    final tags = [if (p.noBrokerage) 'No brokerage'.tr, ...shortSpecs(p)].take(3).toList();
     return Opacity(
       opacity: widget.dimmed ? 0.55 : 1,
       child: Material(
@@ -78,7 +79,7 @@ class _PropertyCardState extends State<PropertyCard> {
                 else if (p.sellerVerified)
                   const Positioned(left: 12, top: 12, child: Pill('Verified', bg: Colors.white, fg: AppColors.tealDark, icon: Icons.check_rounded)),
                 if (p.distanceKm != null)
-                  Positioned(left: 12, bottom: 12, child: Pill.saffron('${formatKm(p.distanceKm!)} away', icon: Icons.place_outlined)),
+                  Positioned(left: 12, bottom: 12, child: Pill.saffron('{km} away'.trf({'km': formatKm(p.distanceKm!)}), icon: Icons.place_outlined)),
                 Positioned(
                   right: 12,
                   top: 12,
