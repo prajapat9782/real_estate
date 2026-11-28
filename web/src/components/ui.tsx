@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/app-data';
 import { Check, Home, type LucideIcon, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
@@ -59,6 +60,7 @@ export function IconBadge({ icon: Icon, tone = 'teal', size = 72 }: { icon: Luci
 }
 
 export function Segmented<T extends string | null>({ options, value, onChange, label }: { options: [T, string][]; value: T; onChange: (v: T) => void; label: string }) {
+  const t = useT();
   return (
     <div role="radiogroup" aria-label={label} className="grid gap-1 rounded-xl bg-fill p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(([v, l]) => (
@@ -70,7 +72,7 @@ export function Segmented<T extends string | null>({ options, value, onChange, l
           onClick={() => onChange(v)}
           className={cx('min-h-10 rounded-[9px] text-sm font-semibold transition', v === value ? 'bg-white text-midnight shadow-[0_1px_3px_rgba(17,24,39,0.12)]' : 'text-muted hover:text-midnight')}
         >
-          {l}
+          {t(l)}
         </button>
       ))}
     </div>
@@ -188,8 +190,9 @@ export function EmptyState({ icon, message, action }: { icon: LucideIcon; messag
 }
 
 export function Spinner() {
+  const t = useT();
   return (
-    <div className="flex justify-center py-12" role="status" aria-label="Loading">
+    <div className="flex justify-center py-12" role="status" aria-label={t('Loading')}>
       <span className="size-7 animate-spin rounded-full border-[3px] border-teal-tint border-t-teal" />
     </div>
   );
@@ -230,6 +233,7 @@ export function Modal({
   variant?: 'sheet' | 'center';
   wide?: boolean;
 }) {
+  const t = useT();
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -251,7 +255,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div className={cx('fixed inset-0 z-50 flex animate-fade-in justify-center', variant === 'sheet' ? 'items-end sm:items-center' : 'items-center px-5')}>
-      <button aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-midnight/55 backdrop-blur-[6px]" />
+      <button aria-label={t('Close')} tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-midnight/55 backdrop-blur-[6px]" />
       <div
         ref={panel}
         role="dialog"
@@ -265,7 +269,7 @@ export function Modal({
         )}
       >
         {variant === 'sheet' && <div aria-hidden className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line-2 sm:hidden" />}
-        <button onClick={onClose} aria-label="Close" className="absolute top-3 right-3 hidden size-11 items-center justify-center rounded-full bg-fill text-midnight hover:bg-line sm:flex">
+        <button onClick={onClose} aria-label={t('Close')} className="absolute top-3 right-3 hidden size-11 items-center justify-center rounded-full bg-fill text-midnight hover:bg-line sm:flex">
           <X size={20} />
         </button>
         {children}

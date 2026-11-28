@@ -4,7 +4,7 @@ import { Check, Headphones, KeyRound, Lock, LogOut, MessageCircle, Phone, Trash2
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { useAppData } from '@/lib/app-data';
+import { useAppData, useT } from '@/lib/app-data';
 import { useAuth } from '@/lib/auth';
 import { formatPrice, shortSuffix } from '@/lib/format';
 import type { Property } from '@/lib/types';
@@ -13,6 +13,7 @@ import { cx, IconBadge, Modal, OptionTile, Pill } from './ui';
 // ---------------------------------------------------------------- contact support
 
 export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean; onClose: () => void }) {
+  const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -38,9 +39,9 @@ export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean
           <IconBadge icon={Headphones} size={60} />
           <div>
             <h2 id="contact-title" className="font-display text-[22px] font-bold">
-              Talk to our team
+              {t('Talk to our team')}
             </h2>
-            <p className="text-[13px] text-muted">We know this property and the owner.</p>
+            <p className="text-[13px] text-muted">{t('We know this property and the owner.')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3 rounded-[14px] bg-ground px-3 py-2.5">
@@ -48,7 +49,7 @@ export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean
             <p className="truncate text-sm font-semibold">{p.title}</p>
             <p className="text-xs text-muted">
               {p.locality} · {formatPrice(p.price)}
-              {shortSuffix(p.priceUnit)}
+              {shortSuffix(p.priceUnit, t)}
             </p>
           </div>
           <Pill tone="saffron">#{p.listingNo}</Pill>
@@ -59,8 +60,8 @@ export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean
               <Phone size={19} aria-hidden />
             </span>
             <span>
-              <span className="block font-semibold">{busy === 'call' ? 'Opening…' : 'Call now'}</span>
-              <span className="text-xs text-[#d1d5db]">Talk in Hindi or English</span>
+              <span className="block font-semibold">{t(busy === 'call' ? 'Opening…' : 'Call now')}</span>
+              <span className="text-xs text-[#d1d5db]">{t('Talk in Hindi or English')}</span>
             </span>
           </button>
           <button onClick={() => void go('whatsapp')} disabled={!!busy} className="flex flex-col items-start gap-3.5 rounded-[20px] border border-teal-ring bg-teal-tint p-4 text-left transition hover:bg-[#dcefeb] disabled:opacity-60">
@@ -68,15 +69,15 @@ export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean
               <MessageCircle size={19} aria-hidden />
             </span>
             <span>
-              <span className="block font-semibold">{busy === 'whatsapp' ? 'Opening…' : 'WhatsApp'}</span>
-              <span className="text-xs text-teal-dark">Message with listing no.</span>
+              <span className="block font-semibold">{t(busy === 'whatsapp' ? 'Opening…' : 'WhatsApp')}</span>
+              <span className="text-xs text-teal-dark">{t('Message with listing no.')}</span>
             </span>
           </button>
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
           <Lock size={15} className="mt-px shrink-0 text-teal" aria-hidden />
-          Your number is not shared with the owner. Never pay before you visit.
+          {t('Your number is not shared with the owner. Never pay before you visit.')}
         </p>
       </div>
     </Modal>
@@ -86,6 +87,7 @@ export function ContactDialog({ p, open, onClose }: { p: Property; open: boolean
 // ---------------------------------------------------------------- city
 
 export function CityDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const { cities, city, setCity } = useAppData();
   const [sel, setSel] = useState(city);
   const name = cities.find((c) => c.slug === sel)?.name ?? sel;
@@ -94,9 +96,9 @@ export function CityDialog({ open, onClose }: { open: boolean; onClose: () => vo
       <div className="flex flex-col gap-4 p-5 pt-4 sm:p-6">
         <div>
           <h2 id="city-title" className="font-display text-[22px] font-bold">
-            Where are you moving?
+            {t('Where are you moving?')}
           </h2>
-          <p className="text-[13px] text-muted">We show rooms in these cities for now.</p>
+          <p className="text-[13px] text-muted">{t('We show rooms in these cities for now.')}</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {cities.map((c, i) => (
@@ -112,7 +114,7 @@ export function CityDialog({ open, onClose }: { open: boolean; onClose: () => vo
             onClose();
           }}
         >
-          Show rooms in {name}
+          {t('Show rooms in {city}', { city: name })}
         </button>
       </div>
     </Modal>
@@ -122,6 +124,7 @@ export function CityDialog({ open, onClose }: { open: boolean; onClose: () => vo
 // ---------------------------------------------------------------- language
 
 export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const { language, setLanguage } = useAppData();
   const [sel, setSel] = useState(language);
   const badge = (t: string, on: boolean) => (
@@ -136,14 +139,13 @@ export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () =
           </span>
           <div>
             <h2 id="lang-title" className="font-display text-[22px] font-bold">
-              App language
+              {t('App language')}
             </h2>
-            <p className="text-[13px] text-muted">भाषा चुनें · Choose language</p>
+            <p className="text-[13px] text-muted">{t('भाषा चुनें · Choose language')}</p>
           </div>
         </div>
-        <OptionTile title="English" subtitle="Default" leading={badge('EN', sel === 'en')} selected={sel === 'en'} onClick={() => setSel('en')} />
-        <OptionTile title="हिंदी" subtitle="Hindi" leading={badge('हि', sel === 'hi')} selected={sel === 'hi'} onClick={() => setSel('hi')} />
-        {sel === 'hi' && <p className="text-xs text-muted">Hindi text is coming soon. Your choice will be saved.</p>}
+        <OptionTile title={t('English')} subtitle={t('Default')} leading={badge('EN', sel === 'en')} selected={sel === 'en'} onClick={() => setSel('en')} />
+        <OptionTile title="हिंदी" subtitle={t('Hindi')} leading={badge('हि', sel === 'hi')} selected={sel === 'hi'} onClick={() => setSel('hi')} />
         <button
           className="btn-primary min-h-[52px]"
           onClick={() => {
@@ -151,7 +153,7 @@ export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () =
             onClose();
           }}
         >
-          Save
+          {t('Save')}
         </button>
       </div>
     </Modal>
@@ -161,6 +163,7 @@ export function LanguageDialog({ open, onClose }: { open: boolean; onClose: () =
 // ---------------------------------------------------------------- log out
 
 export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const { logout } = useAuth();
   const router = useRouter();
   return (
@@ -169,13 +172,13 @@ export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => 
         <IconBadge icon={LogOut} tone="saffron" />
         <div>
           <h2 id="logout-title" className="font-display text-[22px] font-bold">
-            Log out?
+            {t('Log out?')}
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted">Your saved places and listings stay safe. Log in again with your phone number any time.</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">{t('Your saved places and listings stay safe. Log in again with your phone number any time.')}</p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2.5">
           <button className="btn-outline min-h-[50px]" onClick={onClose}>
-            Stay
+            {t('Stay')}
           </button>
           <button
             className="btn-primary min-h-[50px]"
@@ -185,7 +188,7 @@ export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => 
               router.push('/');
             }}
           >
-            Log out
+            {t('Log out')}
           </button>
         </div>
       </div>
@@ -196,6 +199,7 @@ export function LogoutDialog({ open, onClose }: { open: boolean; onClose: () => 
 // ---------------------------------------------------------------- delete account
 
 export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useT();
   const { logout } = useAuth();
   const router = useRouter();
   const [typed, setTyped] = useState('');
@@ -221,31 +225,31 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         <div className="flex flex-col items-center gap-3 text-center">
           <IconBadge icon={Trash2} tone="danger" />
           <h2 id="del-title" className="mt-2 font-display text-[22px] font-bold">
-            Delete your account?
+            {t('Delete your account?')}
           </h2>
-          <p className="text-sm text-muted">This can&apos;t be undone. You will lose:</p>
+          <p className="text-sm text-muted">{t("This can't be undone. You will lose:")}</p>
         </div>
         <ul className="flex flex-col gap-2.5 rounded-2xl bg-ground p-3.5 text-sm">
-          {['Your saved properties', 'Your listings, with their views and enquiries', 'Your profile and enquiry history'].map((t) => (
-            <li key={t} className="flex items-center gap-2.5">
+          {['Your saved properties', 'Your listings, with their views and enquiries', 'Your profile and enquiry history'].map((item) => (
+            <li key={item} className="flex items-center gap-2.5">
               <span className="size-1.5 rounded-full bg-danger" />
-              {t}
+              {t(item)}
             </li>
           ))}
         </ul>
         <div>
           <label htmlFor="del-confirm" className="label">
-            Type DELETE to confirm
+            {t('Type DELETE to confirm')}
           </label>
-          <input id="del-confirm" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+          <input id="del-confirm" className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('DELETE')} autoComplete="off" />
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="grid grid-cols-2 gap-2.5">
           <button className="btn-primary min-h-[52px]" onClick={onClose}>
-            Keep account
+            {t('Keep account')}
           </button>
           <button className={ok ? 'btn-danger min-h-[52px]' : 'btn-outline min-h-[52px] text-faint'} disabled={!ok || busy} onClick={() => void del()}>
-            {busy ? 'Deleting…' : 'Delete'}
+            {t(busy ? 'Deleting…' : 'Delete')}
           </button>
         </div>
       </div>
@@ -256,6 +260,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
 // ---------------------------------------------------------------- mark rented / sold
 
 export function MarkRentedDialog({ p, open, onClose, onDone }: { p: Property; open: boolean; onClose: () => void; onDone: () => void }) {
+  const t = useT();
   const [where, setWhere] = useState<'app' | 'other'>('app');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -278,20 +283,20 @@ export function MarkRentedDialog({ p, open, onClose, onDone }: { p: Property; op
         <div className="flex flex-col items-center gap-3 text-center">
           <IconBadge icon={KeyRound} tone="saffron" />
           <h2 id="rented-title" className="mt-2 font-display text-[22px] font-bold">
-            {rent ? 'Got a tenant? Congrats!' : 'Sold? Congrats!'}
+            {t(rent ? 'Got a tenant? Congrats!' : 'Sold? Congrats!')}
           </h2>
-          <p className="text-sm leading-relaxed text-muted">{p.title} will be hidden from search. You can make it live again any time.</p>
+          <p className="text-sm leading-relaxed text-muted">{t('{title} will be hidden from search. You can make it live again any time.', { title: p.title })}</p>
         </div>
-        <p className="text-[13px] font-semibold text-ink-2">{rent ? 'Where did you find them?' : 'Who bought it?'}</p>
-        <OptionTile title="Through RoomSetu" selected={where === 'app'} onClick={() => setWhere('app')} />
-        <OptionTile title="Somewhere else" selected={where === 'other'} onClick={() => setWhere('other')} />
+        <p className="text-[13px] font-semibold text-ink-2">{t(rent ? 'Where did you find them?' : 'Who bought it?')}</p>
+        <OptionTile title={t('Through RoomSetu')} selected={where === 'app'} onClick={() => setWhere('app')} />
+        <OptionTile title={t('Somewhere else')} selected={where === 'other'} onClick={() => setWhere('other')} />
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="grid grid-cols-2 gap-2.5">
           <button className="btn-outline min-h-[52px]" onClick={onClose}>
-            Not yet
+            {t('Not yet')}
           </button>
           <button className="btn-primary min-h-[52px]" disabled={busy} onClick={() => void confirm()}>
-            {rent ? 'Mark rented' : 'Mark sold'}
+            {t(rent ? 'Mark rented' : 'Mark sold')}
           </button>
         </div>
       </div>
@@ -302,6 +307,7 @@ export function MarkRentedDialog({ p, open, onClose, onDone }: { p: Property; op
 // ---------------------------------------------------------------- listing submitted
 
 export function SubmittedDialog({ open, isEdit, onListings, onAnother }: { open: boolean; isEdit: boolean; onListings: () => void; onAnother: () => void }) {
+  const t = useT();
   const step = (label: string, state: 0 | 1 | 2) => (
     <li className="flex items-center gap-2.5 text-sm">
       <span
@@ -312,10 +318,10 @@ export function SubmittedDialog({ open, isEdit, onListings, onAnother }: { open:
       >
         {state === 2 && <Check size={13} strokeWidth={3} aria-hidden />}
       </span>
-      <span className={state === 0 ? 'font-medium text-muted-2' : 'font-semibold'}>{label}</span>
+      <span className={state === 0 ? 'font-medium text-muted-2' : 'font-semibold'}>{t(label)}</span>
       {state === 1 && (
         <Pill tone="saffronTint" className="ml-auto">
-          Now
+          {t('Now')}
         </Pill>
       )}
     </li>
@@ -335,10 +341,10 @@ export function SubmittedDialog({ open, isEdit, onListings, onAnother }: { open:
         </span>
         <div>
           <h2 id="sub-title" className="font-display text-[26px] font-bold">
-            Sent for review
+            {t('Sent for review')}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            {isEdit ? 'Our team will check your changes. We will notify you when it is live again.' : 'Our team will check your listing. We will notify you as soon as it is live.'}
+            {t(isEdit ? 'Our team will check your changes. We will notify you when it is live again.' : 'Our team will check your listing. We will notify you as soon as it is live.')}
           </p>
         </div>
         <ol className="flex w-full flex-col gap-3 rounded-2xl bg-ground p-3.5 text-left">
@@ -348,10 +354,10 @@ export function SubmittedDialog({ open, isEdit, onListings, onAnother }: { open:
         </ol>
         <div className="flex w-full flex-col gap-1">
           <button className="btn-primary min-h-[52px]" onClick={onListings}>
-            Go to my listings
+            {t('Go to my listings')}
           </button>
           <button className="btn-quiet min-h-12" onClick={onAnother}>
-            Add another property
+            {t('Add another property')}
           </button>
         </div>
       </div>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { useAppData } from '@/lib/app-data';
+import { useAppData, useT } from '@/lib/app-data';
 import { useAuth } from '@/lib/auth';
 import { cityName, distanceKm, formatKm, formatPrice, shortSpecs, shortSuffix } from '@/lib/format';
 import type { Property } from '@/lib/types';
@@ -13,12 +13,13 @@ import { Pill, PhotoPlaceholder } from './ui';
 
 /** Listing card: photo with Verified / distance / save, then title, price, place and tags. */
 export function PropertyCard({ p, onUnsave }: { p: Property; onUnsave?: () => void }) {
+  const t = useT();
   const { user } = useAuth();
   const { coaching } = useAppData();
   const router = useRouter();
   const [saved, setSaved] = useState(!!p.isSaved);
   const img = p.images[0];
-  const tags = [...(p.noBrokerage ? ['No brokerage'] : []), ...shortSpecs(p)].slice(0, 3);
+  const tags = [...(p.noBrokerage ? [t('No brokerage')] : []), ...shortSpecs(p, t)].slice(0, 3);
   const km = p.distanceKm ?? (coaching ? distanceKm(coaching.lat, coaching.lng, p.lat, p.lng) : undefined);
 
   const toggle = async () => {
@@ -45,12 +46,12 @@ export function PropertyCard({ p, onUnsave }: { p: Property; onUnsave?: () => vo
           )}
           {p.sellerVerified && (
             <Pill tone="white" icon={Check} className="absolute top-3 left-3">
-              Verified
+              {t('Verified')}
             </Pill>
           )}
           {km !== undefined && (
             <Pill tone="saffron" icon={MapPin} className="absolute bottom-3 left-3">
-              {formatKm(km)} {coaching && p.distanceKm === undefined ? `from ${coaching.name}` : 'away'}
+              {coaching && p.distanceKm === undefined ? t('{km} from {place}', { km: formatKm(km, t), place: coaching.name }) : t('{km} away', { km: formatKm(km, t) })}
             </Pill>
           )}
         </div>
@@ -59,16 +60,16 @@ export function PropertyCard({ p, onUnsave }: { p: Property; onUnsave?: () => vo
             <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{p.title}</h3>
             <span className="shrink-0 font-display text-[17px] font-bold">
               {formatPrice(p.price)}
-              <span className="font-sans text-xs font-normal text-muted">{shortSuffix(p.priceUnit)}</span>
+              <span className="font-sans text-xs font-normal text-muted">{shortSuffix(p.priceUnit, t)}</span>
             </span>
           </div>
           <p className="text-[13px] text-muted">
-            {p.locality}, {cityName(p.city)}
+            {p.locality}, {cityName(p.city, t)}
           </p>
           {tags.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {tags.map((t) => (
-                <Pill key={t}>{t}</Pill>
+              {tags.map((tag) => (
+                <Pill key={tag}>{tag}</Pill>
               ))}
             </div>
           )}
@@ -78,7 +79,7 @@ export function PropertyCard({ p, onUnsave }: { p: Property; onUnsave?: () => vo
         type="button"
         onClick={() => void toggle()}
         aria-pressed={saved}
-        aria-label={saved ? 'Remove from saved' : 'Save'}
+        aria-label={t(saved ? 'Remove from saved' : 'Save')}
         className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white shadow-[0_2px_8px_rgba(17,24,39,0.12)] transition hover:scale-105"
       >
         <Heart size={19} className={saved ? 'fill-midnight text-midnight' : 'text-midnight'} aria-hidden />

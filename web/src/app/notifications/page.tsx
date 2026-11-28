@@ -6,11 +6,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { RequireAuth } from '@/components/RequireAuth';
 import { cx, EmptyState, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useAppData } from '@/lib/app-data';
+import { useAppData, useT } from '@/lib/app-data';
 import { timeAgo } from '@/lib/format';
 import type { AppNotification, Paginated } from '@/lib/types';
 
 function Tile({ n }: { n: AppNotification }) {
+  const t = useT();
   const [Icon, bg] = n.type === 'listing_approved' ? [Check, 'bg-teal-tint text-teal'] : n.type === 'listing_rejected' ? [PencilLine, 'bg-saffron-tint text-saffron-text'] : [Bell, 'bg-fill text-midnight'];
   const href = n.type.startsWith('listing_') ? '/seller' : n.data.propertyId ? `/property/${n.data.propertyId}` : '#';
   return (
@@ -19,14 +20,15 @@ function Tile({ n }: { n: AppNotification }) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm font-semibold">{n.title}</span>
         <span className="text-[13px] leading-snug text-muted">{n.body}</span>
-        <span className="text-xs text-muted-2">{timeAgo(n.createdAt)}</span>
+        <span className="text-xs text-muted-2">{timeAgo(n.createdAt, t)}</span>
       </span>
-      {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-teal" aria-label="Unread" />}
+      {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-teal" aria-label={t('Unread')} />}
     </Link>
   );
 }
 
 function List() {
+  const t = useT();
   const { clearUnread } = useAppData();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const load = useCallback(() => {
@@ -46,18 +48,18 @@ function List() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex items-end justify-between">
-        <h1 className="font-display text-[28px] font-bold">Notifications</h1>
-        {items?.some((n) => !n.read) && <button onClick={() => void readAll()} className="btn-quiet">Mark all read</button>}
+        <h1 className="font-display text-[28px] font-bold">{t('Notifications')}</h1>
+        {items?.some((n) => !n.read) && <button onClick={() => void readAll()} className="btn-quiet">{t('Mark all read')}</button>}
       </div>
       {!items ? (
         <Spinner />
       ) : items.length === 0 ? (
-        <EmptyState icon={Bell} message="You're all caught up. We'll tell you when your listing goes live or support replies." />
+        <EmptyState icon={Bell} message={t('You\'re all caught up. We\'ll tell you when your listing goes live or support replies.')} />
       ) : (
         <>
-          {today.length > 0 && <span className="section-label mt-2">Today</span>}
+          {today.length > 0 && <span className="section-label mt-2">{t('Today')}</span>}
           {today.map((n) => <Tile key={n.id} n={n} />)}
-          {earlier.length > 0 && <span className="section-label mt-2">Earlier</span>}
+          {earlier.length > 0 && <span className="section-label mt-2">{t('Earlier')}</span>}
           {earlier.map((n) => <Tile key={n.id} n={n} />)}
         </>
       )}

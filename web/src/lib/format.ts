@@ -1,4 +1,7 @@
+import type { T } from './i18n';
 import type { Category, Property, PropertyStatus, Role } from './types';
+
+const same: T = (x, v) => (v ? x.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m)) : x);
 
 /** ₹ 8,500 · ₹ 12.5 L · ₹ 1.2 Cr */
 export function formatPrice(n: number): string {
@@ -8,8 +11,8 @@ export function formatPrice(n: number): string {
 }
 const trim = (x: number) => x.toFixed(2).replace(/\.?0+$/, '');
 
-export function priceSuffix(p: Pick<Property, 'priceUnit'>): string {
-  return p.priceUnit === 'per_month' ? '/month' : p.priceUnit === 'per_bed_month' ? '/bed/month' : '';
+export function priceSuffix(p: Pick<Property, 'priceUnit'>, t: T = same): string {
+  return p.priceUnit === 'per_month' ? t('/month') : p.priceUnit === 'per_bed_month' ? t('/bed/month') : '';
 }
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -47,24 +50,24 @@ export const AMENITY_LABEL: Record<string, string> = {
   balcony: 'Balcony', kitchen: 'Kitchen',
 };
 
-export function cityName(slug: string) {
-  return slug.charAt(0).toUpperCase() + slug.slice(1);
+export function cityName(slug: string, t: T = same) {
+  return t(slug.charAt(0).toUpperCase() + slug.slice(1));
 }
 
-export function shortSpecs(p: Property): string[] {
+export function shortSpecs(p: Property, t: T = same): string[] {
   const s: string[] = [];
   if (p.bhk) s.push(`${p.bhk} BHK`);
-  if (p.sharing) s.push(p.sharing === 1 ? 'Single room' : `${p.sharing} sharing`);
-  if (p.furnishing) s.push(p.furnishing === 'fully' ? 'Furnished' : p.furnishing === 'semi' ? 'Semi-furnished' : 'Unfurnished');
-  if (p.genderPreference !== 'any') s.push(p.genderPreference === 'male' ? 'Boys' : 'Girls');
-  if (p.foodIncluded) s.push('Food included');
-  if (p.areaSqft) s.push(`${p.areaSqft} sq ft`);
+  if (p.sharing) s.push(p.sharing === 1 ? t('Single room') : t('{n} sharing', { n: p.sharing }));
+  if (p.furnishing) s.push(t(p.furnishing === 'fully' ? 'Furnished' : p.furnishing === 'semi' ? 'Semi-furnished' : 'Unfurnished'));
+  if (p.genderPreference !== 'any') s.push(t(p.genderPreference === 'male' ? 'Boys' : 'Girls'));
+  if (p.foodIncluded) s.push(t('Food included'));
+  if (p.areaSqft) s.push(t('{n} sq ft', { n: p.areaSqft }));
   return s;
 }
 
 /** "/bed", "/month" or "" for compact price labels. */
-export function shortSuffix(unit: Property['priceUnit']): string {
-  return unit === 'per_month' ? '/month' : unit === 'per_bed_month' ? '/bed' : '';
+export function shortSuffix(unit: Property['priceUnit'], t: T = same): string {
+  return unit === 'per_month' ? t('/month') : unit === 'per_bed_month' ? t('/bed') : '';
 }
 
 /** ₹8.5k style label for map pins and chips. */
@@ -76,8 +79,8 @@ export function shortPrice(n: number): string {
   return `₹${n}`;
 }
 
-export function formatKm(km: number): string {
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+export function formatKm(km: number, t: T = same): string {
+  return km < 1 ? t('{n} m', { n: Math.round(km * 1000) }) : t('{n} km', { n: km.toFixed(1) });
 }
 
 /** Straight-line distance in km (haversine). */
@@ -87,16 +90,16 @@ export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
-export function timeAgo(iso: string): string {
+export function timeAgo(iso: string, t: T = same): string {
   const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return t('Just now');
+  if (mins < 60) return t('{n} min ago', { n: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} hr ago`;
+  if (hrs < 24) return t('{n} hr ago', { n: hrs });
   const days = Math.floor(hrs / 24);
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days} days ago`;
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  if (days === 1) return t('Yesterday');
+  if (days < 7) return t('{n} days ago', { n: days });
+  return new Date(iso).toLocaleDateString(t('en-IN'), { day: 'numeric', month: 'short' });
 }
 
 /** +919876543210 → +91 98765 43210 */

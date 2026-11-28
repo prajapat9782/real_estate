@@ -1,7 +1,9 @@
 'use client';
 
+import { ArrowRight, ClipboardCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { cityName, STATUS_STYLE } from '@/lib/format';
 import type { PropertyStatus } from '@/lib/types';
@@ -13,6 +15,23 @@ interface Dashboard {
   newEnquiries: number;
 }
 
+function Bars({ rows }: { rows: [React.ReactNode, number][] }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <ul className="flex flex-col gap-3">
+      {rows.map(([label, n], i) => (
+        <li key={i} className="grid grid-cols-[120px_minmax(0,1fr)_40px] items-center gap-3 text-sm">
+          <span className="truncate">{label}</span>
+          <span className="h-2 overflow-hidden rounded-full bg-fill">
+            <span className="block h-full rounded-full bg-teal" style={{ width: `${(n / max) * 100}%` }} />
+          </span>
+          <span className="text-right font-semibold tabular-nums">{n}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function AdminDashboard() {
   const [d, setD] = useState<Dashboard | null>(null);
   const [error, setError] = useState('');
@@ -20,57 +39,67 @@ export default function AdminDashboard() {
     api<Dashboard>('/admin/dashboard').then(setD).catch((e: Error) => setError(e.message));
   }, []);
 
-  if (error) return <p className="text-sm text-red-600">{error}</p>;
-  if (!d) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (error) return <p className="text-sm text-danger">{error}</p>;
+  if (!d) return <Spinner />;
+  const pending = d.properties.pending ?? 0;
+
+  const tiles: [string, number, string, string | null][] = [
+    ['Waiting for approval', pending, 'bg-saffron-tint text-saffron-text', '/admin/approvals'],
+    ['Live listings', d.properties.active ?? 0, 'bg-teal-tint text-teal-dark', null],
+    ['New enquiries', d.newEnquiries, 'bg-midnight text-white', '/admin/enquiries'],
+    ['Users', d.users, 'bg-fill text-midnight', '/admin/users'],
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Link href="/admin/approvals" className="card p-4 hover:border-brand-500">
-          <p className="text-xs text-gray-500">Waiting for approval</p>
-          <p className="text-3xl font-bold text-amber-600">{d.properties.pending ?? 0}</p>
-        </Link>
-        <div className="card p-4">
-          <p className="text-xs text-gray-500">Live listings</p>
-          <p className="text-3xl font-bold text-green-700">{d.properties.active ?? 0}</p>
-        </div>
-        <Link href="/admin/enquiries" className="card p-4 hover:border-brand-500">
-          <p className="text-xs text-gray-500">New enquiries</p>
-          <p className="text-3xl font-bold text-brand-600">{d.newEnquiries}</p>
-        </Link>
-        <Link href="/admin/users" className="card p-4 hover:border-brand-500">
-          <p className="text-xs text-gray-500">Users</p>
-          <p className="text-3xl font-bold">{d.users}</p>
-        </Link>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="font-display text-[28px] font-bold">Dashboard</h1>
+        <p className="text-sm text-muted">Everything that needs the team today.</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="card p-5">
-          <h2 className="mb-3 font-semibold">Listings by status</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              {(Object.keys(STATUS_STYLE) as PropertyStatus[]).map((s) => (
-                <tr key={s} className="border-t border-gray-100">
-                  <td className="py-2">{STATUS_STYLE[s].label}</td>
-                  <td className="py-2 text-right font-medium tabular-nums">{d.properties[s] ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="card p-5">
-          <h2 className="mb-3 font-semibold">Live listings by city</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              {Object.entries(d.activeByCity).sort((a, b) => b[1] - a[1]).map(([c, n]) => (
-                <tr key={c} className="border-t border-gray-100">
-                  <td className="py-2">{cityName(c)}</td>
-                  <td className="py-2 text-right font-medium tabular-nums">{n}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {pending > 0 && (
+        <Link href="/admin/approvals" className="flex items-center gap-3.5 rounded-2xl border border-saffron-line bg-saffron-soft p-4 transition hover:shadow-sm">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-saffron text-midnight"><ClipboardCheck size={20} aria-hidden /></span>
+          <span className="flex-1">
+            <span className="block text-[15px] font-semibold">{pending} {pending === 1 ? 'listing is' : 'listings are'} waiting for review</span>
+            <span className="block text-[13px] text-muted">Sellers are told to expect an answer within a day.</span>
+          </span>
+          <ArrowRight size={18} aria-hidden />
+        </Link>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {tiles.map(([label, n, cls, href]) => {
+          const body = (
+            <>
+              <p className="font-display text-[32px] leading-none font-bold">{n}</p>
+              <p className="mt-2 text-[13px] font-medium opacity-90">{label}</p>
+            </>
+          );
+          return href ? (
+            <Link key={label} href={href} className={`rounded-[18px] p-4 transition hover:-translate-y-0.5 hover:shadow-md ${cls}`}>{body}</Link>
+          ) : (
+            <div key={label} className={`rounded-[18px] p-4 ${cls}`}>{body}</div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
+        <section className="card p-5">
+          <h2 className="mb-4 font-display text-lg font-bold">Listings by status</h2>
+          <Bars rows={(Object.keys(STATUS_STYLE) as PropertyStatus[]).map((s) => [
+            <span key={s} className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[s].cls}`}>{STATUS_STYLE[s].label}</span>,
+            d.properties[s] ?? 0,
+          ])} />
+        </section>
+        <section className="card p-5">
+          <h2 className="mb-4 font-display text-lg font-bold">Live listings by city</h2>
+          {Object.keys(d.activeByCity).length === 0 ? (
+            <p className="text-sm text-muted">No live listings yet.</p>
+          ) : (
+            <Bars rows={Object.entries(d.activeByCity).sort((a, b) => b[1] - a[1]).map(([c, n]) => [cityName(c), n])} />
+          )}
+        </section>
       </div>
     </div>
   );

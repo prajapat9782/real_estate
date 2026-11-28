@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, LocateFixed, MapPin
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
-import { useAppData } from '@/lib/app-data';
+import { useAppData, useT } from '@/lib/app-data';
 import { useAuth } from '@/lib/auth';
 import { AMENITY_LABEL, CATEGORY_LABEL, formatPrice, SELLER_LABEL } from '@/lib/format';
 import type { Category, Property, PropertyImage, Role } from '@/lib/types';
@@ -33,17 +33,19 @@ async function downscale(file: File, maxSide = 1800): Promise<Blob> {
 }
 
 function Stepper({ value, onChange, min = 1, max = 6, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string }) {
+  const t = useT();
   return (
     <div role="group" aria-label={label} className="flex h-[52px] items-center justify-between rounded-xl border border-line-2 px-1">
-      <button type="button" aria-label="Fewer" disabled={value <= min} onClick={() => onChange(value - 1)} className="flex size-[42px] items-center justify-center rounded-[10px] bg-fill disabled:opacity-40"><Minus size={18} /></button>
+      <button type="button" aria-label={t('Fewer')} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex size-[42px] items-center justify-center rounded-[10px] bg-fill disabled:opacity-40"><Minus size={18} /></button>
       <span className="font-display text-lg font-bold" aria-live="polite">{value}</span>
-      <button type="button" aria-label="More" disabled={value >= max} onClick={() => onChange(value + 1)} className="flex size-[42px] items-center justify-center rounded-[10px] bg-fill disabled:opacity-40"><Plus size={18} /></button>
+      <button type="button" aria-label={t('More')} disabled={value >= max} onClick={() => onChange(value + 1)} className="flex size-[42px] items-center justify-center rounded-[10px] bg-fill disabled:opacity-40"><Plus size={18} /></button>
     </div>
   );
 }
 
 /** Add or edit a property in 4 steps: details → photos → price & rules → review. Photos upload after the listing is saved. */
 export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: string; startStep?: number }) {
+  const t = useT();
   const router = useRouter();
   const { user } = useAuth();
   const { cities, city: prefCity } = useAppData();
@@ -123,12 +125,12 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
 
   const validate = (s: number): string | null => {
     if (s === 0) {
-      if (title.trim().length < 10) return 'Add a title of at least 10 letters';
-      if (locality.trim().length < 2) return 'Add the locality';
-      if (!point) return 'Set the exact location';
+      if (title.trim().length < 10) return t('Add a title of at least 10 letters');
+      if (locality.trim().length < 2) return t('Add the locality');
+      if (!point) return t('Set the exact location');
     }
-    if (s === 1 && existing.length + files.length === 0) return 'Add at least one photo';
-    if (s === 2 && !(Number(price) > 0)) return 'Add the price';
+    if (s === 1 && existing.length + files.length === 0) return t('Add at least one photo');
+    if (s === 2 && !(Number(price) > 0)) return t('Add the price');
     return null;
   };
   const next = () => {
@@ -147,7 +149,7 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
         setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setCoords(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
       },
-      () => setError('Allow location access in your browser, or paste the numbers from a map.'),
+      () => setError(t('Allow location access in your browser, or paste the numbers from a map.')),
     );
   };
   const onCoords = (v: string) => {
@@ -216,9 +218,9 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
   const cityLabel = useMemo(() => cities.find((c) => c.slug === city)?.name ?? city, [cities, city]);
   const cover = existing[0]?.thumbUrl ?? files[0]?.url;
 
-  if (loading) return <p className="py-10 text-center text-sm text-muted">Loading…</p>;
+  if (loading) return <p className="py-10 text-center text-sm text-muted">{t('Loading…')}</p>;
   if (roles.length === 0) {
-    return <p className="text-sm">First choose your seller type on <a href="/seller" className="font-semibold text-teal-dark">My listings</a>.</p>;
+    return <p className="text-sm">{t('First choose your seller type on')}{' '}<a href="/seller" className="font-semibold text-teal-dark">{t('My listings')}</a>.</p>;
   }
 
   const titles = ['What are you listing?', 'Add photos', 'Price and rules', 'Looks good?'];
@@ -230,14 +232,14 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <button onClick={back} className="-ml-2 flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted hover:text-midnight">
-            {step === 0 ? <X size={18} aria-hidden /> : <ArrowLeft size={18} aria-hidden />} {step === 0 ? 'Close' : 'Back'}
+            {step === 0 ? <X size={18} aria-hidden /> : <ArrowLeft size={18} aria-hidden />} {t(step === 0 ? 'Close' : 'Back')}
           </button>
-          <span className="text-[13px] font-semibold text-muted">Step {step + 1} of 4</span>
+          <span className="text-[13px] font-semibold text-muted">{t('Step {n} of 4', { n: step + 1 })}</span>
         </div>
         <StepBar step={step + 1} />
         <div>
-          <h1 className="font-display text-[26px] font-bold">{isEdit && step === 0 ? `Edit listing #${listingNo ?? ''}` : titles[step]}</h1>
-          {subs[step] && <p className="mt-1 text-sm text-muted">{subs[step]}</p>}
+          <h1 className="font-display text-[26px] font-bold">{isEdit && step === 0 ? t('Edit listing #{n}', { n: listingNo ?? '' }) : t(titles[step])}</h1>
+          {subs[step] && <p className="mt-1 text-sm text-muted">{t(subs[step]!)}</p>}
         </div>
       </div>
 
@@ -245,51 +247,51 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
         <div className="flex flex-col gap-5">
           {!isEdit && roles.length > 1 && (
             <div>
-              <span className="label">Posting as</span>
-              <div className="flex flex-wrap gap-2">{roles.map((r) => <Chip key={r} selected={asRole === r} onClick={() => setPostedAs(r)}>{SELLER_LABEL[r]}</Chip>)}</div>
+              <span className="label">{t('Posting as')}</span>
+              <div className="flex flex-wrap gap-2">{roles.map((r) => <Chip key={r} selected={asRole === r} onClick={() => setPostedAs(r)}>{t(SELLER_LABEL[r]!)}</Chip>)}</div>
             </div>
           )}
-          <Segmented<'rent' | 'sale'> label="Rent or sell" options={[['rent', 'Rent it out'], ['sale', 'Sell it']]} value={listingType} onChange={setListingType} />
+          <Segmented<'rent' | 'sale'> label={t('Rent or sell')} options={[['rent', 'Rent it out'], ['sale', 'Sell it']]} value={listingType} onChange={setListingType} />
           <fieldset>
-            <legend className="label">Property type</legend>
+            <legend className="label">{t('Property type')}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {TYPES.map(([id, sub]) => <CheckTile key={id} label={CATEGORY_LABEL[id]} sub={sub} selected={category === id} onClick={() => setCategory(id)} />)}
+              {TYPES.map(([id, sub]) => <CheckTile key={id} label={t(CATEGORY_LABEL[id])} sub={t(sub)} selected={category === id} onClick={() => setCategory(id)} />)}
             </div>
           </fieldset>
           <div>
-            <label htmlFor="w-title" className="label">Title</label>
-            <input id="w-title" className="input" maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Boys PG · 2 sharing with food" />
+            <label htmlFor="w-title" className="label">{t('Title')}</label>
+            <input id="w-title" className="input" maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('e.g. Boys PG · 2 sharing with food')} />
           </div>
           <div>
-            <span className="label">City</span>
-            <div className="flex flex-wrap gap-2">{cities.map((c) => <Chip key={c.slug} selected={city === c.slug} onClick={() => setCity(c.slug)}>{c.name}</Chip>)}</div>
+            <span className="label">{t('City')}</span>
+            <div className="flex flex-wrap gap-2">{cities.map((c) => <Chip key={c.slug} selected={city === c.slug} onClick={() => setCity(c.slug)}>{t(c.name)}</Chip>)}</div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="w-loc" className="label">Locality</label>
-              <input id="w-loc" className="input" list="w-localities" value={locality} onChange={(e) => setLocality(e.target.value)} placeholder="e.g. Talwandi" />
+              <label htmlFor="w-loc" className="label">{t('Locality')}</label>
+              <input id="w-loc" className="input" list="w-localities" value={locality} onChange={(e) => setLocality(e.target.value)} placeholder={t('e.g. Talwandi')} />
               <datalist id="w-localities">{localities.map((l) => <option key={l} value={l} />)}</datalist>
             </div>
             <div>
-              <label htmlFor="w-addr" className="label">Address <span className="font-normal text-muted">(optional)</span></label>
-              <input id="w-addr" className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Building, street" />
+              <label htmlFor="w-addr" className="label">{t('Address')}{' '}<span className="font-normal text-muted">{t('(optional)')}</span></label>
+              <input id="w-addr" className="input" value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('Building, street')} />
             </div>
           </div>
           <div className={cx('flex flex-col gap-3 rounded-[14px] border-[1.5px] p-3.5', point ? 'border-teal bg-teal-tint' : 'border-dashed border-teal bg-teal-soft')}>
             <div className="flex items-center gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal text-white">{point ? <Check size={20} aria-hidden /> : <MapPin size={20} aria-hidden />}</span>
               <div className="flex-1">
-                <p className="text-sm font-semibold">{point ? 'Location set' : 'Set the exact location'}</p>
-                <p className="text-xs text-teal-dark">Use your current location, or paste the two numbers from Google Maps.</p>
+                <p className="text-sm font-semibold">{t(point ? 'Location set' : 'Set the exact location')}</p>
+                <p className="text-xs text-teal-dark">{t('Use your current location, or paste the two numbers from Google Maps.')}</p>
               </div>
-              <button type="button" onClick={useMyLocation} className="btn-teal-outline min-h-10 px-3 text-sm"><LocateFixed size={16} aria-hidden /> Use mine</button>
+              <button type="button" onClick={useMyLocation} className="btn-teal-outline min-h-10 px-3 text-sm"><LocateFixed size={16} aria-hidden />{' '}{t('Use mine')}</button>
             </div>
-            <label htmlFor="w-coords" className="sr-only">Latitude, longitude</label>
+            <label htmlFor="w-coords" className="sr-only">{t('Latitude, longitude')}</label>
             <input id="w-coords" className="input bg-white" value={coords} onChange={(e) => onCoords(e.target.value)} placeholder="25.1405, 75.8427" />
           </div>
           <div>
-            <label htmlFor="w-desc" className="label">Description <span className="font-normal text-muted">(optional)</span></label>
-            <textarea id="w-desc" className="input min-h-28" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Rooms, rules, what is nearby…" />
+            <label htmlFor="w-desc" className="label">{t('Description')}{' '}<span className="font-normal text-muted">{t('(optional)')}</span></label>
+            <textarea id="w-desc" className="input min-h-28" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('Rooms, rules, what is nearby…')} />
           </div>
         </div>
       )}
@@ -301,23 +303,23 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
               <div key={ph.key} className="relative aspect-square overflow-hidden rounded-[14px] bg-fill">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={ph.url} alt="" className="h-full w-full object-cover" />
-                {i === 0 && <Pill tone="dark" className="absolute top-2 left-2">Cover</Pill>}
-                <button type="button" onClick={ph.remove} aria-label="Remove photo" className="absolute top-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-midnight/60 text-white"><X size={15} /></button>
+                {i === 0 && <Pill tone="dark" className="absolute top-2 left-2">{t('Cover')}</Pill>}
+                <button type="button" onClick={ph.remove} aria-label={t('Remove photo')} className="absolute top-1.5 right-1.5 flex size-8 items-center justify-center rounded-full bg-midnight/60 text-white"><X size={15} /></button>
               </div>
             ))}
             {existing.length + files.length < MAX_PHOTOS && (
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-dashed border-faint text-sm font-semibold hover:bg-ground">
                 <Camera size={22} className="text-teal" aria-hidden />
-                Add photos
+                {t('Add photos')}
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void addFiles(e.target.files)} />
               </label>
             )}
           </div>
-          <p className="text-[13px] text-muted">{existing.length + files.length} of {MAX_PHOTOS} added · the first photo is the cover</p>
+          <p className="text-[13px] text-muted">{t('{n} of {max} added · the first photo is the cover', { n: existing.length + files.length, max: MAX_PHOTOS })}</p>
           <div className="rounded-[14px] bg-ground p-3.5">
-            <p className="mb-2 text-[13px] font-semibold">Good photos to add</p>
-            {['Room with bed', 'Bathroom', 'Kitchen or mess', 'Building from outside'].map((t) => (
-              <p key={t} className="flex items-center gap-2.5 py-1 text-sm"><CheckCircle2 size={17} className="text-teal" aria-hidden /> {t}</p>
+            <p className="mb-2 text-[13px] font-semibold">{t('Good photos to add')}</p>
+            {['Room with bed', 'Bathroom', 'Kitchen or mess', 'Building from outside'].map((item) => (
+              <p key={item} className="flex items-center gap-2.5 py-1 text-sm"><CheckCircle2 size={17} className="text-teal" aria-hidden /> {t(item)}</p>
             ))}
           </div>
         </div>
@@ -326,52 +328,52 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
       {step === 2 && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-col items-center gap-1.5 rounded-[20px] bg-ground p-5">
-            <label htmlFor="w-price" className="text-[13px] font-semibold text-muted">{!isRent ? 'Total price' : isPg ? 'Rent per bed, per month' : 'Rent per month'}</label>
+            <label htmlFor="w-price" className="text-[13px] font-semibold text-muted">{t(!isRent ? 'Total price' : isPg ? 'Rent per bed, per month' : 'Rent per month')}</label>
             <div className="flex items-baseline gap-1">
               <span className="font-display text-[28px] font-bold text-muted">₹</span>
               <input id="w-price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} placeholder="0" className="w-44 bg-transparent font-display text-[44px] font-bold outline-none" />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="w-dep" className="label">{isRent ? 'Deposit' : 'Booking amount'}</label>
+              <label htmlFor="w-dep" className="label">{t(isRent ? 'Deposit' : 'Booking amount')}</label>
               <input id="w-dep" className="input" inputMode="numeric" value={deposit} onChange={(e) => setDeposit(e.target.value.replace(/\D/g, ''))} placeholder="₹ 0" />
             </div>
             {category !== 'plot' && (
               <div>
-                <span className="label">{isPg ? 'Persons per room' : 'BHK'}</span>
-                <Stepper label={isPg ? 'Persons per room' : 'BHK'} value={isPg ? sharing : bhk} onChange={isPg ? setSharing : setBhk} />
+                <span className="label">{t(isPg ? 'Persons per room' : 'BHK')}</span>
+                <Stepper label={t(isPg ? 'Persons per room' : 'BHK')} value={isPg ? sharing : bhk} onChange={isPg ? setSharing : setBhk} />
               </div>
             )}
             {isBroker && (
               <div>
-                <label htmlFor="w-brk" className="label">Brokerage <span className="font-normal text-muted">(0 = none)</span></label>
+                <label htmlFor="w-brk" className="label">{t('Brokerage')}{' '}<span className="font-normal text-muted">{t('(0 = none)')}</span></label>
                 <input id="w-brk" className="input" inputMode="numeric" value={brokerage} onChange={(e) => setBrokerage(e.target.value.replace(/\D/g, ''))} placeholder="₹ 0" />
               </div>
             )}
           </div>
           {isRent && (
             <div>
-              <span className="label">For</span>
-              <Segmented<'any' | 'male' | 'female'> label="For" options={[['any', 'Anyone'], ['male', 'Boys'], ['female', 'Girls']]} value={gender} onChange={setGender} />
+              <span className="label">{t('For')}</span>
+              <Segmented<'any' | 'male' | 'female'> label={t('For')} options={[['any', 'Anyone'], ['male', 'Boys'], ['female', 'Girls']]} value={gender} onChange={setGender} />
             </div>
           )}
           <div>
-            <span className="label">Furnishing</span>
+            <span className="label">{t('Furnishing')}</span>
             <div className="flex flex-wrap gap-2">
-              {([['fully', 'Furnished'], ['semi', 'Semi'], ['unfurnished', 'Unfurnished']] as const).map(([id, l]) => <Chip key={id} selected={furnishing === id} onClick={() => setFurnishing(id)}>{l}</Chip>)}
+              {([['fully', 'Furnished'], ['semi', 'Semi'], ['unfurnished', 'Unfurnished']] as const).map(([id, l]) => <Chip key={id} selected={furnishing === id} onClick={() => setFurnishing(id)}>{t(l)}</Chip>)}
             </div>
           </div>
           <div className="rounded-2xl border border-line px-3.5">
-            {isPg && <Switch label="Food included" hint="Breakfast and dinner" checked={food} onChange={setFood} />}
-            <Switch label="Price negotiable" hint="Support can discuss the price" checked={negotiable} onChange={setNegotiable} last />
+            {isPg && <Switch label={t('Food included')} hint={t('Breakfast and dinner')} checked={food} onChange={setFood} />}
+            <Switch label={t('Price negotiable')} hint={t('Support can discuss the price')} checked={negotiable} onChange={setNegotiable} last />
           </div>
           <div>
-            <span className="label">What you offer</span>
+            <span className="label">{t('What you offer')}</span>
             <div className="flex flex-wrap gap-2">
               {AMENITIES.map((a) => (
                 <button key={a} type="button" aria-pressed={amenities.includes(a)} onClick={() => setAmenities((cur) => (cur.includes(a) ? cur.filter((x) => x !== a) : [...cur, a]))} className={cx('inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold', amenities.includes(a) ? 'border-teal bg-teal-tint text-teal-dark' : 'border-line-2')}>
-                  {amenities.includes(a) && <Check size={14} aria-hidden />} {AMENITY_LABEL[a] ?? a}
+                  {amenities.includes(a) && <Check size={14} aria-hidden />} {t(AMENITY_LABEL[a] ?? a)}
                 </button>
               ))}
             </div>
@@ -395,26 +397,26 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
               </div>
               <p className="text-[13px] text-muted">{locality}, {cityLabel}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {!(isBroker && Number(brokerage) > 0) && <Pill>No brokerage</Pill>}
-                {isPg && food && <Pill>Food included</Pill>}
-                {furnishing === 'fully' && <Pill>Furnished</Pill>}
+                {!(isBroker && Number(brokerage) > 0) && <Pill>{t('No brokerage')}</Pill>}
+                {isPg && food && <Pill>{t('Food included')}</Pill>}
+                {furnishing === 'fully' && <Pill>{t('Furnished')}</Pill>}
               </div>
             </div>
           </div>
           <div className="rounded-2xl border border-line px-3.5">
             {([
-              ['Details', `${CATEGORY_LABEL[category]} for ${isRent ? 'rent' : 'sale'} · ${locality}, ${cityLabel}`, 0],
-              ['Photos', `${existing.length + files.length} photos · cover set`, 1],
-              ['Price', `${formatPrice(Number(price) || 0)}${!isRent ? '' : isPg ? '/bed' : '/month'}${Number(deposit) ? ` · deposit ${formatPrice(Number(deposit))}` : ''}`, 2],
-              ['Rules', [isPg && `${sharing} per room`, isRent && gender !== 'any' && (gender === 'male' ? 'boys' : 'girls'), isPg && food && 'food included', `${amenities.length} amenities`].filter(Boolean).join(' · '), 2],
+              ['Details', `${t(isRent ? '{type} for rent' : '{type} for sale', { type: t(CATEGORY_LABEL[category]) })} · ${locality}, ${cityLabel}`, 0],
+              ['Photos', t('{n} photos · cover set', { n: existing.length + files.length }), 1],
+              ['Price', `${formatPrice(Number(price) || 0)}${!isRent ? '' : isPg ? t('/bed') : t('/month')}${Number(deposit) ? ` · ${t('deposit {amount}', { amount: formatPrice(Number(deposit)) })}` : ''}`, 2],
+              ['Rules', [isPg && t('{n} per room', { n: sharing }), isRent && gender !== 'any' && t(gender === 'male' ? 'boys' : 'girls'), isPg && food && t('food included'), t('{n} amenities', { n: amenities.length })].filter(Boolean).join(' · '), 2],
             ] as [string, string, number][]).map(([l, v, s], i, arr) => (
               <div key={l} className={cx('flex min-h-14 items-center gap-3', i < arr.length - 1 && 'border-b border-hair')}>
                 <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-teal text-white"><Check size={13} strokeWidth={3} aria-hidden /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{l}</span>
+                  <span className="block text-sm font-semibold">{t(l)}</span>
                   <span className="block truncate text-xs text-muted">{v}</span>
                 </span>
-                <button onClick={() => setStep(s)} className="btn-quiet min-h-10 text-[13px]">Edit</button>
+                <button onClick={() => setStep(s)} className="btn-quiet min-h-10 text-[13px]">{t('Edit')}</button>
               </div>
             ))}
           </div>
@@ -425,12 +427,12 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
 
       <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-hair bg-white px-4 py-3 md:static md:mx-0 md:border-0 md:px-0">
         <div className="flex gap-2.5">
-          {step > 0 && <button onClick={back} className="btn-outline min-h-[52px]">Back</button>}
+          {step > 0 && <button onClick={back} className="btn-outline min-h-[52px]">{t('Back')}</button>}
           <button onClick={step === 3 ? () => void submit() : next} disabled={busy} className="btn-primary min-h-[52px] flex-1">
-            {busy ? 'Saving…' : cta[step]} {step === 3 && !busy && <ArrowRight size={18} aria-hidden />}
+            {busy ? t('Saving…') : t(cta[step])} {step === 3 && !busy && <ArrowRight size={18} aria-hidden />}
           </button>
         </div>
-        {step === 3 && <p className="text-center text-xs text-muted">Our team checks it before it goes live.</p>}
+        {step === 3 && <p className="text-center text-xs text-muted">{t('Our team checks it before it goes live.')}</p>}
       </div>
 
       <SubmittedDialog open={submitted} isEdit={isEdit} onListings={() => router.push('/seller')} onAnother={() => { setSubmitted(false); router.push('/seller/new'); window.location.reload(); }} />

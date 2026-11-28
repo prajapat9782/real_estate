@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Chip, cx, InfoBox, Logo, OptionTile, Pill } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useAppData } from '@/lib/app-data';
+import { useAppData, useT } from '@/lib/app-data';
 import { useAuth } from '@/lib/auth';
 import { prettyPhone } from '@/lib/format';
 import type { Profile, Role, TokenPair } from '@/lib/types';
@@ -13,28 +13,29 @@ import type { Profile, Role, TokenPair } from '@/lib/types';
 const SIGNUP_DONE = 'pa.signupDone';
 
 function Benefits() {
+  const t = useT();
   return (
     <section className="hidden flex-1 flex-col justify-center gap-7 md:flex">
       <div className="flex flex-col gap-3.5">
-        <Pill tone="saffron" className="self-start">Kota · Jaipur · Sikar · Ajmer · Delhi</Pill>
+        <Pill tone="saffron" className="self-start">{t('Kota · Jaipur · Sikar · Ajmer · Delhi')}</Pill>
         <h1 className="max-w-lg font-display text-[44px] leading-[1.08] font-bold">
-          Moving to a new city? <span className="text-teal">Your room is one login away.</span>
+          {t('Moving to a new city?')} <span className="text-teal">{t('Your room is one login away.')}</span>
         </h1>
-        <p className="max-w-md text-[17px] leading-relaxed text-muted">Save properties, talk to our support team, and list your own PG or flat. Same account on the app and the website.</p>
+        <p className="max-w-md text-[17px] leading-relaxed text-muted">{t('Save properties, talk to our support team, and list your own PG or flat. Same account on the app and the website.')}</p>
       </div>
       <ul className="flex flex-col gap-3.5">
         {[
           [ShieldCheck, 'Every listing checked', 'Our team approves each property before it goes live.'],
           [Lock, 'Your number stays private', 'Owners and brokers never see it. Support handles every call.'],
           [MapPin, 'Near your coaching or college', 'See how far each place is from where you study or work.'],
-        ].map(([Icon, t, d]) => {
+        ].map(([Icon, ti, d]) => {
           const I = Icon as typeof Lock;
           return (
-            <li key={t as string} className="flex items-start gap-3">
+            <li key={ti as string} className="flex items-start gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-teal-tint text-teal"><I size={18} aria-hidden /></span>
               <span className="flex flex-col">
-                <span className="text-[15px] font-semibold">{t as string}</span>
-                <span className="text-sm text-muted">{d as string}</span>
+                <span className="text-[15px] font-semibold">{t(ti as string)}</span>
+                <span className="text-sm text-muted">{t(d as string)}</span>
               </span>
             </li>
           );
@@ -45,6 +46,7 @@ function Benefits() {
 }
 
 function LoginFlow() {
+  const t = useT();
   const router = useRouter();
   const next = useSearchParams().get('next') ?? '/';
   const safeNext = next.startsWith('/') ? next : '/';
@@ -144,11 +146,11 @@ function LoginFlow() {
               }}
             >
               <div>
-                <h2 id="auth-title" className="font-display text-[26px] font-bold">Login or sign up</h2>
-                <p className="mt-1 text-sm text-muted">Enter your mobile number. We will send you a 6-digit OTP. New here? This creates your account.</p>
+                <h2 id="auth-title" className="font-display text-[26px] font-bold">{t('Login or sign up')}</h2>
+                <p className="mt-1 text-sm text-muted">{t('Enter your mobile number. We will send you a 6-digit OTP. New here? This creates your account.')}</p>
               </div>
               <div>
-                <label htmlFor="phone" className="label">Mobile number</label>
+                <label htmlFor="phone" className="label">{t('Mobile number')}</label>
                 <div className="flex h-[54px] overflow-hidden rounded-xl border-2 border-teal shadow-[0_0_0_4px_#ccebe6]">
                   <span className="flex items-center gap-1.5 border-r border-line bg-ground px-3.5 font-semibold">
                     <span aria-hidden className="flex h-3.5 w-5 flex-col overflow-hidden rounded-[2px] border border-line">
@@ -170,11 +172,11 @@ function LoginFlow() {
                     className="min-w-0 flex-1 px-3.5 text-lg font-semibold tracking-wide outline-none"
                   />
                 </div>
-                <p className="mt-2 text-[13px] text-muted">10-digit number. We will never share it.</p>
+                <p className="mt-2 text-[13px] text-muted">{t('10-digit number. We will never share it.')}</p>
               </div>
-              <InfoBox icon={ShieldCheck}>Your number is never shown to owners or brokers. Our support team helps you with every property.</InfoBox>
+              <InfoBox icon={ShieldCheck}>{t('Your number is never shown to owners or brokers. Our support team helps you with every property.')}</InfoBox>
               <button className="btn-primary min-h-[54px]" disabled={busy || phone.length !== 10}>
-                {busy ? 'Sending…' : 'Send OTP'}
+                {t(busy ? 'Sending…' : 'Send OTP')}
               </button>
             </form>
           )}
@@ -188,14 +190,14 @@ function LoginFlow() {
               }}
             >
               <div>
-                <h2 id="auth-title" className="font-display text-[26px] font-bold">Verify your number</h2>
+                <h2 id="auth-title" className="font-display text-[26px] font-bold">{t('Verify your number')}</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Enter the 6-digit code sent to <b className="text-midnight">{prettyPhone(phone)}</b>.{' '}
-                  <button type="button" onClick={() => setStep('phone')} className="font-semibold text-teal-dark underline">Change</button>
+                  {t('Enter the 6-digit code sent to')} <b className="text-midnight">{prettyPhone(phone)}</b>.{' '}
+                  <button type="button" onClick={() => setStep('phone')} className="font-semibold text-teal-dark underline">{t('Change')}</button>
                 </p>
               </div>
               <div className="relative" onClick={() => codeRef.current?.focus()}>
-                <label htmlFor="otp" className="sr-only">One-time password</label>
+                <label htmlFor="otp" className="sr-only">{t('One-time password')}</label>
                 <input
                   ref={codeRef}
                   id="otp"
@@ -226,47 +228,47 @@ function LoginFlow() {
                 </div>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Didn&apos;t get it?</span>
+                <span className="text-muted">{t("Didn't get it?")}</span>
                 {wait > 0 ? (
-                  <span className="flex items-center gap-1.5 font-medium text-muted"><Clock size={15} aria-hidden /> Resend in 0:{String(wait).padStart(2, '0')}</span>
+                  <span className="flex items-center gap-1.5 font-medium text-muted"><Clock size={15} aria-hidden /> {t('Resend in {time}', { time: `0:${String(wait).padStart(2, '0')}` })}</span>
                 ) : (
-                  <button type="button" onClick={() => void requestOtp()} className="font-semibold text-teal-dark">Resend OTP</button>
+                  <button type="button" onClick={() => void requestOtp()} className="font-semibold text-teal-dark">{t('Resend OTP')}</button>
                 )}
               </div>
               {devBypass ? (
-                <InfoBox icon={Code2} warning>Local mode: no SMS is sent. Use OTP_BYPASS_CODE from the backend .env (default 123456).</InfoBox>
+                <InfoBox icon={Code2} warning>{t('Local mode: no SMS is sent. Use OTP_BYPASS_CODE from the backend .env (default 123456).')}</InfoBox>
               ) : (
-                <InfoBox icon={ShieldCheck} warning>Our team will never ask you for this code.</InfoBox>
+                <InfoBox icon={ShieldCheck} warning>{t('Our team will never ask you for this code.')}</InfoBox>
               )}
               <button className="btn-primary min-h-[54px]" disabled={busy || code.length !== 6}>
-                {busy ? 'Verifying…' : 'Verify & continue'}
+                {t(busy ? 'Verifying…' : 'Verify & continue')}
               </button>
             </form>
           )}
 
           {step === 'signup' && (
             <div className="flex flex-col gap-5">
-              <Pill tone="teal" icon={CheckCircle2} className="self-start">{prettyPhone(user?.phone ?? phone)} verified</Pill>
+              <Pill tone="teal" icon={CheckCircle2} className="self-start">{t('{phone} verified', { phone: prettyPhone(user?.phone ?? phone) })}</Pill>
               <div>
-                <h2 id="auth-title" className="font-display text-[26px] leading-tight font-bold">Welcome! Tell us a little about you</h2>
-                <p className="mt-1 text-sm text-muted">Takes 20 seconds. You can change this later in your profile.</p>
+                <h2 id="auth-title" className="font-display text-[26px] leading-tight font-bold">{t('Welcome! Tell us a little about you')}</h2>
+                <p className="mt-1 text-sm text-muted">{t('Takes 20 seconds. You can change this later in your profile.')}</p>
               </div>
               <div>
-                <label htmlFor="name" className="label">Your name</label>
-                <input id="name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />
+                <label htmlFor="name" className="label">{t('Your name')}</label>
+                <input id="name" className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} />
               </div>
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-[13px] font-semibold text-ink-2">What brings you here?</legend>
+                <legend className="mb-2 text-[13px] font-semibold text-ink-2">{t('What brings you here?')}</legend>
                 <OptionTile
-                  title="I am looking for a place"
-                  subtitle="PG, hostel, room or flat to rent or buy"
+                  title={t('I am looking for a place')}
+                  subtitle={t('PG, hostel, room or flat to rent or buy')}
                   selected={intent === 'find'}
                   onClick={() => setIntent('find')}
                   leading={<span className={cx('flex size-11 shrink-0 items-center justify-center rounded-xl', intent === 'find' ? 'bg-teal text-white' : 'bg-fill')}><Search size={20} aria-hidden /></span>}
                 />
                 <OptionTile
-                  title="I want to list a property"
-                  subtitle="Owner, PG / hostel, broker or builder"
+                  title={t('I want to list a property')}
+                  subtitle={t('Owner, PG / hostel, broker or builder')}
                   selected={intent === 'list'}
                   onClick={() => setIntent('list')}
                   leading={<span className={cx('flex size-11 shrink-0 items-center justify-center rounded-xl', intent === 'list' ? 'bg-teal text-white' : 'bg-fill')}><HomeIcon size={20} aria-hidden /></span>}
@@ -274,35 +276,35 @@ function LoginFlow() {
               </fieldset>
               {intent === 'find' ? (
                 <fieldset>
-                  <legend className="mb-2.5 text-[13px] font-semibold text-ink-2">Which city are you moving to?</legend>
+                  <legend className="mb-2.5 text-[13px] font-semibold text-ink-2">{t('Which city are you moving to?')}</legend>
                   <div className="flex flex-wrap gap-2">
-                    {cities.map((c) => <Chip key={c.slug} selected={city === c.slug} onClick={() => setCityPick(c.slug)}>{c.name}</Chip>)}
+                    {cities.map((c) => <Chip key={c.slug} selected={city === c.slug} onClick={() => setCityPick(c.slug)}>{t(c.name)}</Chip>)}
                   </div>
                 </fieldset>
               ) : (
                 <fieldset>
-                  <legend className="mb-2.5 text-[13px] font-semibold text-ink-2">You are a…</legend>
+                  <legend className="mb-2.5 text-[13px] font-semibold text-ink-2">{t('You are a…')}</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {([['owner', 'Owner'], ['pg_owner', 'PG / Hostel'], ['broker', 'Broker'], ['builder', 'Builder']] as [Role, string][]).map(([id, l]) => (
                       <button key={id} type="button" aria-pressed={seller === id} onClick={() => setSeller(id)} className={cx('min-h-12 rounded-xl text-sm font-semibold', seller === id ? 'border-2 border-teal bg-teal-tint text-teal-dark' : 'border border-line-2')}>
-                        {l}
+                        {t(l)}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2.5 text-xs text-muted">Our team checks every listing before it goes live.</p>
+                  <p className="mt-2.5 text-xs text-muted">{t('Our team checks every listing before it goes live.')}</p>
                 </fieldset>
               )}
               <button className="btn-primary min-h-[54px]" disabled={busy} onClick={() => void finish(false)}>
-                {intent === 'find' ? 'Start searching' : 'Add my first property'} <ArrowRight size={18} aria-hidden />
+                {t(intent === 'find' ? 'Start searching' : 'Add my first property')} <ArrowRight size={18} aria-hidden />
               </button>
-              <button className="btn-quiet" disabled={busy} onClick={() => void finish(true)}>Skip for now</button>
+              <button className="btn-quiet" disabled={busy} onClick={() => void finish(true)}>{t('Skip for now')}</button>
             </div>
           )}
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           {step !== 'signup' && (
             <p className="text-center text-xs text-muted">
-              By continuing you agree to our <a href="/legal" className="font-semibold text-teal-dark">Terms</a> and <a href="/legal" className="font-semibold text-teal-dark">Privacy Policy</a>. Admin and support staff use this same login.
+              {t('By continuing you agree to our')} <a href="/legal" className="font-semibold text-teal-dark">{t('Terms')}</a>{' '}{t('and')}{' '}<a href="/legal" className="font-semibold text-teal-dark">{t('Privacy Policy')}</a>. {t('Admin and support staff use this same login.')}
             </p>
           )}
         </section>

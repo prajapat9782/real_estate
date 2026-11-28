@@ -1,4 +1,5 @@
 import { SearchX } from 'lucide-react';
+import { getT } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -23,12 +24,14 @@ function toQuery(sp: SP) {
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   const sp = await searchParams;
-  const city = typeof sp.city === 'string' ? cityName(sp.city) : 'Rajasthan & Delhi';
-  const what = sp.listingType === 'sale' ? 'Property for sale' : sp.categories === 'pg,hostel' ? 'PG and hostels' : 'PG, rooms and flats for rent';
-  return { title: `${what} in ${city}` };
+  const t = await getT();
+  const city = typeof sp.city === 'string' ? cityName(sp.city, t) : t('Rajasthan & Delhi');
+  const what = t(sp.listingType === 'sale' ? 'Property for sale' : sp.categories === 'pg,hostel' ? 'PG and hostels' : 'PG, rooms and flats for rent');
+  return { title: t('{what} in {city}', { what, city }) };
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const t = await getT();
   const sp = await searchParams;
   const q = toQuery(sp);
   q.set('limit', '18');
@@ -47,7 +50,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
       <Suspense>
         <Filters cities={cities} />
       </Suspense>
@@ -63,7 +66,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </div>
 
         {result instanceof Error ? (
-          <div className="card p-6 text-sm text-danger">Could not load places: {result.message}</div>
+          <div className="card p-6 text-sm text-danger">{t('Could not load places:')} {result.message}</div>
         ) : (
           <>
             <div className="flex items-center justify-between">
@@ -78,11 +81,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             {result.items.length === 0 ? (
               <div className="flex flex-col items-center gap-5 px-6 py-14 text-center">
                 <span className="flex size-[76px] items-center justify-center rounded-full bg-fill text-muted ring-8 ring-ground"><SearchX size={32} aria-hidden /></span>
-                <p className="max-w-sm text-[15px] leading-relaxed text-muted">No places match. Try fewer filters or another locality.</p>
-                <Link href="/search?listingType=rent" className="btn-outline">Clear filters</Link>
+                <p className="max-w-sm text-[15px] leading-relaxed text-muted">{t('No places match. Try fewer filters or another locality.')}</p>
+                <Link href="/search?listingType=rent" className="btn-outline">{t('Clear filters')}</Link>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {result.items.map((p) => (
                   <PropertyCard key={p.id} p={p} />
                 ))}
@@ -90,10 +93,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             )}
 
             {result.totalPages > 1 && (
-              <nav aria-label="Pages" className="mt-4 flex items-center justify-center gap-3 text-sm">
-                {page > 1 && <Link href={pageLink(page - 1)} className="btn-outline">← Previous</Link>}
-                <span className="text-muted">Page {page} of {result.totalPages}</span>
-                {page < result.totalPages && <Link href={pageLink(page + 1)} className="btn-outline">Next →</Link>}
+              <nav aria-label={t('Pages')} className="mt-4 flex items-center justify-center gap-3 text-sm">
+                {page > 1 && <Link href={pageLink(page - 1)} className="btn-outline">{t('← Previous')}</Link>}
+                <span className="text-muted">{t('Page {page} of {total}', { page, total: result.totalPages })}</span>
+                {page < result.totalPages && <Link href={pageLink(page + 1)} className="btn-outline">{t('Next →')}</Link>}
               </nav>
             )}
           </>

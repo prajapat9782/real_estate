@@ -1,4 +1,5 @@
 import { Check, ChevronLeft, ExternalLink, Map as MapIcon, MapPin, ShieldAlert } from 'lucide-react';
+import { getT } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -29,36 +30,37 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const p = await load((await params).id);
   const isPg = p.category === 'pg' || p.category === 'hostel';
 
   const facts = (
     [
-      p.sharing ? [String(p.sharing), p.sharing === 1 ? 'single room' : 'per room'] : null,
+      p.sharing ? [String(p.sharing), t(p.sharing === 1 ? 'single room' : 'per room')] : null,
       p.bhk ? [String(p.bhk), 'BHK'] : null,
-      p.genderPreference !== 'any' ? [p.genderPreference === 'male' ? 'Boys' : 'Girls', 'only'] : null,
-      isPg ? [p.foodIncluded ? 'Yes' : 'No', 'food'] : null,
-      p.gateClosingTime ? [p.gateClosingTime, 'gate closes'] : null,
-      p.areaSqft ? [String(p.areaSqft), 'sq ft'] : null,
-      p.furnishing ? [p.furnishing === 'fully' ? 'Full' : p.furnishing === 'semi' ? 'Semi' : 'No', 'furnished'] : null,
+      p.genderPreference !== 'any' ? [t(p.genderPreference === 'male' ? 'Boys' : 'Girls'), t('only')] : null,
+      isPg ? [t(p.foodIncluded ? 'Yes' : 'No'), t('food')] : null,
+      p.gateClosingTime ? [p.gateClosingTime, t('gate closes')] : null,
+      p.areaSqft ? [String(p.areaSqft), t('sq ft')] : null,
+      p.furnishing ? [t(p.furnishing === 'fully' ? 'Full' : p.furnishing === 'semi' ? 'Semi' : 'No'), t('furnished')] : null,
     ].filter(Boolean) as [string, string][]
   ).slice(0, 4);
 
   const rows: [string, string | null][] = [
-    ['Type', `${CATEGORY_LABEL[p.category]} for ${p.listingType}`],
-    ['Available from', p.availableFrom],
-    ['Lock-in', p.lockInMonths ? `${p.lockInMonths} months` : null],
-    ['Notice period', p.noticePeriodDays ? `${p.noticePeriodDays} days` : null],
-    ['Bathrooms', p.bathrooms ? String(p.bathrooms) : null],
-    ['Floor', p.floor !== null ? `${p.floor}${p.totalFloors ? ` of ${p.totalFloors}` : ''}` : null],
+    [t('Type'), t(p.listingType === 'rent' ? '{type} for rent' : '{type} for sale', { type: t(CATEGORY_LABEL[p.category]) })],
+    [t('Available from'), p.availableFrom],
+    [t('Lock-in'), p.lockInMonths ? t('{n} months', { n: p.lockInMonths }) : null],
+    [t('Notice period'), p.noticePeriodDays ? t('{n} days', { n: p.noticePeriodDays }) : null],
+    [t('Bathrooms'), p.bathrooms ? String(p.bathrooms) : null],
+    [t('Floor'), p.floor !== null ? `${p.floor}${p.totalFloors ? ` / ${p.totalFloors}` : ''}` : null],
     ['RERA', p.reraNumber],
-    ['Posted by', SELLER_LABEL[p.postedAs] ?? p.postedAs],
+    [t('Posted by'), t(SELLER_LABEL[p.postedAs] ?? p.postedAs)],
   ];
 
   return (
     <div className="flex flex-col gap-5">
       <Link href="/search" className="-ml-2 flex min-h-10 w-fit items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted hover:text-midnight">
-        <ChevronLeft size={18} aria-hidden /> Back to search
+        <ChevronLeft size={18} aria-hidden /> {t('Back to search')}
       </Link>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-7">
@@ -66,14 +68,14 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap gap-1.5">
-              {p.sellerVerified && <Pill tone="teal"><Check size={14} strokeWidth={2.2} aria-hidden />Verified</Pill>}
-              {p.noBrokerage && <Pill tone="green">No brokerage</Pill>}
+              {p.sellerVerified && <Pill tone="teal"><Check size={14} strokeWidth={2.2} aria-hidden />{t('Verified')}</Pill>}
+              {p.noBrokerage && <Pill tone="green">{t('No brokerage')}</Pill>}
               <Pill>#{p.listingNo}</Pill>
             </div>
             <h1 className="font-display text-[26px] leading-tight font-bold md:text-[32px]">{p.title}</h1>
             <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
               <MapPin size={17} aria-hidden />
-              {p.locality}, {cityName(p.city)}
+              {p.locality}, {cityName(p.city, t)}
               {p.address && <span className="text-faint">· {p.address}</span>}
               <ViewTracker p={p} />
             </div>
@@ -92,11 +94,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
           {p.amenities.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold">What you get</h2>
+              <h2 className="text-base font-semibold">{t('What you get')}</h2>
               <div className="flex flex-wrap gap-2">
                 {p.amenities.map((a) => (
                   <span key={a} className="flex items-center gap-1.5 rounded-[10px] bg-ground px-3 py-2 text-sm text-ink-2">
-                    <Check size={15} className="text-teal" aria-hidden /> {AMENITY_LABEL[a] ?? a}
+                    <Check size={15} className="text-teal" aria-hidden /> {t(AMENITY_LABEL[a] ?? a)}
                   </span>
                 ))}
               </div>
@@ -105,13 +107,13 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
           {p.description && (
             <section className="flex flex-col gap-2">
-              <h2 className="text-base font-semibold">About</h2>
+              <h2 className="text-base font-semibold">{t('About')}</h2>
               <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{p.description}</p>
             </section>
           )}
 
           <section>
-            <h2 className="mb-1 text-base font-semibold">Details</h2>
+            <h2 className="mb-1 text-base font-semibold">{t('Details')}</h2>
             <dl>
               {rows
                 .filter(([, v]) => v)
@@ -126,13 +128,13 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
 
           <a href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-teal-tint p-4 hover:bg-[#dcefeb]">
             <MapIcon size={20} className="text-teal" aria-hidden />
-            <span className="flex-1 text-sm font-semibold text-teal-deep">{p.nearbyLandmarks.length ? `Near ${p.nearbyLandmarks.join(', ')}` : 'See on map'}</span>
+            <span className="flex-1 text-sm font-semibold text-teal-deep">{p.nearbyLandmarks.length ? t('Near {place}', { place: p.nearbyLandmarks.join(', ') }) : t('See on map')}</span>
             <ExternalLink size={17} className="text-teal-dark" aria-hidden />
           </a>
 
           <div className="flex items-start gap-3 rounded-[14px] bg-saffron-tint p-3.5 text-[13px] text-saffron-deep">
             <ShieldAlert size={19} className="shrink-0 text-saffron-text" aria-hidden />
-            Visit before paying anything. Our team never asks for money on a call.
+            {t('Visit before paying anything. Our team never asks for money on a call.')}
           </div>
         </div>
 

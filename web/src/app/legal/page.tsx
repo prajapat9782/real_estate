@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/lib/app-data';
 import { useState } from 'react';
 import { Segmented } from '@/components/ui';
 
@@ -20,19 +21,20 @@ const DOCS: Record<'terms' | 'privacy', [string, string][]> = {
 };
 
 export default function LegalPage() {
+  const t = useT();
   const [tab, setTab] = useState<'terms' | 'privacy'>('privacy');
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <h1 className="font-display text-[28px] font-bold">Terms &amp; privacy</h1>
-      <Segmented<'terms' | 'privacy'> label="Document" options={[['terms', 'Terms of use'], ['privacy', 'Privacy policy']]} value={tab} onChange={setTab} />
-      <p className="text-xs text-muted">Last updated: [DATE]</p>
+      <h1 className="font-display text-[28px] font-bold">{t('Terms & privacy')}</h1>
+      <Segmented<'terms' | 'privacy'> label={t('Document')} options={[['terms', 'Terms of use'], ['privacy', 'Privacy policy']]} value={tab} onChange={setTab} />
+      <p className="text-xs text-muted">{t('Last updated: [DATE]')}</p>
       <ol className="flex flex-col gap-4">
-        {DOCS[tab].map(([t, b], i) => (
-          <li key={t} className="flex gap-3">
+        {DOCS[tab].map(([h, b], i) => (
+          <li key={h} className="flex gap-3">
             <span className="flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-teal-tint font-display text-[13px] font-bold text-teal-dark">{i + 1}</span>
             <span className="flex flex-col gap-1">
-              <span className="text-[15px] font-semibold">{t}</span>
-              <span className="text-[13px] leading-relaxed text-muted">{b}</span>
+              <span className="text-[15px] font-semibold">{t(h)}</span>
+              <span className="text-[13px] leading-relaxed text-muted">{t(b)}</span>
             </span>
           </li>
         ))}
