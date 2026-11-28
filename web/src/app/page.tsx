@@ -1,77 +1,164 @@
-import Link from 'next/link';
-import { PropertyCard } from '@/components/PropertyCard';
-import { serverGet } from '@/lib/api';
-import type { City, Paginated, Property } from '@/lib/types';
+'use client';
 
-export default async function HomePage() {
-  const [cities, latest] = await Promise.all([
-    serverGet<City[]>('/meta/cities', 3600).catch(() => [] as City[]),
-    serverGet<Paginated<Property>>('/properties?limit=4').catch(() => null),
-  ]);
+import { ChevronDown, ChevronRight, GraduationCap, Lock, MapPin, Search, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { CityDialog } from '@/components/dialogs';
+import { PropertyCard } from '@/components/PropertyCard';
+import { EmptyState, Pill, Segmented, Spinner } from '@/components/ui';
+import { api, toQuery } from '@/lib/api';
+import { useAppData } from '@/lib/app-data';
+import { useAuth } from '@/lib/auth';
+import { cityName } from '@/lib/format';
+import { type Mode, modeQuery } from '@/lib/search';
+import type { Paginated, Property } from '@/lib/types';
+
+export default function HomePage() {
+  const { user } = useAuth();
+  const { cities, city, coaching } = useAppData();
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>('rent');
+  const [q, setQ] = useState('');
+  const [cityOpen, setCityOpen] = useState(false);
+  const [items, setItems] = useState<Property[] | null>(null);
+  const cityLabel = cities.find((c) => c.slug === city)?.name ?? cityName(city);
+
+  useEffect(() => {
+    setItems(null);
+    api<Paginated<Property>>(`/properties${toQuery({ ...modeQuery(mode), city, limit: 6 })}`)
+      .then((r) => setItems(r.items))
+      .catch(() => setItems([]));
+  }, [city, mode]);
+
+  const search = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    router.push(`/search${toQuery({ ...modeQuery(mode), city, q: q.trim() || undefined })}`);
+  };
+  const nearHref = coaching
+    ? `/search${toQuery({ ...modeQuery(mode), city, lat: coaching.lat, lng: coaching.lng, radiusKm: 5, sort: 'distance', near: coaching.name })}`
+    : '/coaching';
 
   return (
-    <div className="space-y-10">
-      <section className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 px-6 py-10 text-white">
-        <h1 className="text-2xl font-bold sm:text-3xl">New city? Find your room in a day.</h1>
-        <p className="mt-2 max-w-xl text-brand-100">
-          PGs, hostels, rooms and flats for students and working people. Our support team helps you with every listing.
-        </p>
-        <form action="/search" className="mt-6 flex flex-col gap-2 rounded-xl bg-white p-2 sm:flex-row">
-          <select name="listingType" defaultValue="rent" className="input border-0 sm:w-32">
-            <option value="rent">Rent</option>
-            <option value="sale">Buy</option>
-          </select>
-          <select name="city" defaultValue="" className="input border-0 sm:w-40">
-            <option value="">All cities</option>
-            {cities.map((c) => (
-              <option key={c.slug} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-          <input name="q" placeholder="Locality, landmark or coaching…" className="input flex-1 border-0 text-gray-900" />
-          <button className="btn-primary">Search</button>
-        </form>
-      </section>
+    <div className="flex flex-col gap-12">
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 md:grid-cols-[1.1fr_0.9fr] md:gap-12">
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between md:justify-start md:gap-4">
+            <div>
+              <p className="text-[13px] text-muted">{user?.name ? `Hi ${user.name.split(' ')[0]}` : 'Welcome'}</p>
+              <button onClick={() => setCityOpen(true)} className="-ml-1 flex min-h-9 items-center gap-1 rounded-lg px-1 font-display text-xl font-bold hover:bg-ground" aria-label={`City: ${cityLabel}. Change city`}>
+                <MapPin size={19} className="text-teal" aria-hidden />
+                {cityLabel}
+                <ChevronDown size={20} aria-hidden />
+              </button>
+            </div>
+          </div>
+          <h1 className="font-display text-[34px] leading-[1.1] font-bold md:text-[48px]">
+            New city?
+            <br />
+            <span className="text-teal">Find your room in a day.</span>
+          </h1>
+          <p className="max-w-lg text-base leading-relaxed text-muted md:text-[17px]">
+            PGs, hostels, rooms and flats in Kota, Jaipur, Sikar, Ajmer and Delhi. Every listing is checked by our team.
+          </p>
+          <form onSubmit={search} className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
+            <Segmented<Mode> label="Looking for" options={[['rent', 'Rent'], ['pg', 'PG / Hostel'], ['buy', 'Buy']]} value={mode} onChange={setMode} />
+            <div className="flex items-center gap-2 rounded-[14px] bg-fill py-1.5 pr-1.5 pl-4">
+              <Search size={19} className="shrink-0 text-muted" aria-hidden />
+              <label htmlFor="home-q" className="sr-only">
+                Search
+              </label>
+              <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Locality, landmark or coaching" className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-muted" />
+              <button className="btn-primary min-h-11 px-5">Search</button>
+            </div>
+          </form>
+        </div>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Browse by city</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {cities.map((c) => (
-            <Link key={c.slug} href={`/search?city=${c.slug}&listingType=rent`} className="card p-4 hover:border-brand-500">
-              <p className="font-semibold">{c.name}</p>
-              <p className="text-xs text-gray-500">{c.nameHi} · {c.state}</p>
-            </Link>
-          ))}
+        <div className="flex flex-col gap-4">
+          <Link href={nearHref} className="flex items-center gap-3.5 rounded-2xl bg-teal-tint p-4 transition hover:bg-[#dcefeb]">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-teal text-white">
+              <GraduationCap size={22} aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[15px] font-semibold">{coaching ? `Near ${coaching.name}` : 'Near your coaching'}</span>
+              <span className="text-[13px] text-teal-dark">{coaching ? 'Rooms sorted by distance from here' : 'Add your coaching or college to see distances'}</span>
+            </span>
+            <ChevronRight size={20} className="text-teal-dark" aria-hidden />
+          </Link>
+          <ul className="flex flex-col gap-3.5 rounded-2xl border border-line p-5">
+            {[
+              [ShieldCheck, 'Every listing checked', 'Our team approves each property before it goes live.'],
+              [Lock, 'Your number stays private', 'Owners and brokers never see it. Support handles every call.'],
+              [MapPin, 'Near your coaching or college', 'See how far each place is from where you study or work.'],
+            ].map(([Icon, t, d]) => {
+              const I = Icon as typeof Lock;
+              return (
+                <li key={t as string} className="flex items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-teal-tint text-teal">
+                    <I size={18} aria-hidden />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="text-[15px] font-semibold">{t as string}</span>
+                    <span className="text-sm text-muted">{d as string}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Popular searches</h2>
-        <div className="flex flex-wrap gap-2 text-sm">
+      <section className="flex flex-col gap-3">
+        <h2 className="font-display text-lg font-bold">Popular searches</h2>
+        <div className="flex flex-wrap gap-2">
           {[
-            ['Boys PG in Kota', '/search?city=kota&categories=pg,hostel&gender=male'],
-            ['Girls hostel in Kota', '/search?city=kota&categories=pg,hostel&gender=female'],
-            ['PG with food in Sikar', '/search?city=sikar&categories=pg&foodIncluded=true'],
-            ['Flats in Jaipur, no brokerage', '/search?city=jaipur&categories=flat&noBrokerage=true'],
-            ['PG in Mukherjee Nagar', '/search?city=delhi&q=Mukherjee'],
+            ['Boys PG in Kota', '/search?city=kota&listingType=rent&categories=pg,hostel&gender=male'],
+            ['Girls hostel in Kota', '/search?city=kota&listingType=rent&categories=pg,hostel&gender=female'],
+            ['PG with food in Sikar', '/search?city=sikar&listingType=rent&categories=pg&foodIncluded=true'],
+            ['Flats in Jaipur, no brokerage', '/search?city=jaipur&listingType=rent&categories=flat&noBrokerage=true'],
+            ['PG in Mukherjee Nagar', '/search?city=delhi&listingType=rent&q=Mukherjee'],
           ].map(([label, href]) => (
-            <Link key={href} href={href} className="rounded-full border border-gray-300 bg-white px-3 py-1 hover:border-brand-500">
+            <Link key={href} href={href} className="min-h-10 rounded-full border border-line-2 px-4 py-2 text-sm font-semibold hover:border-teal hover:text-teal-dark">
               {label}
             </Link>
           ))}
         </div>
       </section>
 
-      {latest && latest.items.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Newly listed</h2>
-            <Link href="/search" className="text-sm text-brand-600">See all →</Link>
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-lg font-bold">New in {cityLabel}</h2>
+          <Link href={`/search${toQuery({ ...modeQuery(mode), city })}`} className="text-sm font-semibold text-teal-dark hover:underline">
+            See all
+          </Link>
+        </div>
+        {items === null ? (
+          <Spinner />
+        ) : items.length === 0 ? (
+          <EmptyState icon={Search} message={`No places in ${cityLabel} for this search yet. Try another city or switch Rent / PG / Buy.`} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((p) => (
+              <PropertyCard key={p.id} p={p} />
+            ))}
           </div>
-          <div className="grid gap-3">
-            {latest.items.map((p) => <PropertyCard key={p.id} p={p} />)}
+        )}
+      </section>
+
+      {!user && (
+        <section className="flex flex-col items-start gap-3 rounded-[20px] bg-midnight p-6 text-white md:flex-row md:items-center md:justify-between">
+          <div>
+            <Pill tone="saffron">For owners, PG and hostel owners</Pill>
+            <p className="mt-2 font-display text-xl font-bold">List your property for free</p>
+            <p className="text-sm text-[#d1d5db]">Reach students and working people moving to your city.</p>
           </div>
+          <Link href="/login?next=/seller" className="btn min-h-12 bg-white px-5 text-midnight hover:bg-ground">
+            Start listing
+          </Link>
         </section>
       )}
+
+      <CityDialog open={cityOpen} onClose={() => setCityOpen(false)} />
     </div>
   );
 }

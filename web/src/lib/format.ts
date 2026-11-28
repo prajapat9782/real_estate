@@ -30,12 +30,12 @@ export const SELLER_LABEL: Partial<Record<Role, string>> = {
 };
 
 export const STATUS_STYLE: Record<PropertyStatus, { label: string; cls: string }> = {
-  pending: { label: 'Under review', cls: 'bg-amber-100 text-amber-800' },
-  active: { label: 'Live', cls: 'bg-green-100 text-green-800' },
-  rejected: { label: 'Needs changes', cls: 'bg-red-100 text-red-800' },
-  paused: { label: 'Paused', cls: 'bg-gray-200 text-gray-700' },
-  rented: { label: 'Rented', cls: 'bg-blue-100 text-blue-800' },
-  sold: { label: 'Sold', cls: 'bg-blue-100 text-blue-800' },
+  pending: { label: 'In review', cls: 'bg-saffron-tint text-saffron-text' },
+  active: { label: 'Live', cls: 'bg-ok-tint text-ok-text' },
+  rejected: { label: 'Needs changes', cls: 'bg-danger-tint text-danger' },
+  paused: { label: 'Paused', cls: 'bg-fill text-ink-2' },
+  rented: { label: 'Rented', cls: 'bg-fill text-ink-2' },
+  sold: { label: 'Sold', cls: 'bg-fill text-ink-2' },
 };
 
 export const AMENITY_LABEL: Record<string, string> = {
@@ -60,4 +60,55 @@ export function shortSpecs(p: Property): string[] {
   if (p.foodIncluded) s.push('Food included');
   if (p.areaSqft) s.push(`${p.areaSqft} sq ft`);
   return s;
+}
+
+/** "/bed", "/month" or "" for compact price labels. */
+export function shortSuffix(unit: Property['priceUnit']): string {
+  return unit === 'per_month' ? '/month' : unit === 'per_bed_month' ? '/bed' : '';
+}
+
+/** ₹8.5k style label for map pins and chips. */
+export function shortPrice(n: number): string {
+  const t = (x: number) => x.toFixed(1).replace(/\.0$/, '');
+  if (n >= 1_00_00_000) return `₹${t(n / 1_00_00_000)}Cr`;
+  if (n >= 1_00_000) return `₹${t(n / 1_00_000)}L`;
+  if (n >= 1000) return `₹${t(n / 1000)}k`;
+  return `₹${n}`;
+}
+
+export function formatKm(km: number): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
+
+/** Straight-line distance in km (haversine). */
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+}
+
+export function timeAgo(iso: string): string {
+  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
+/** +919876543210 → +91 98765 43210 */
+export function prettyPhone(phone: string): string {
+  const d = phone.replace(/\D/g, '').slice(-10);
+  return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : phone;
+}
+
+export function initials(name: string | null, phone: string): string {
+  const n = (name ?? '').trim();
+  if (!n) return phone.slice(-2);
+  const parts = n.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean);
+  if (!parts.length) return phone.slice(-2);
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }

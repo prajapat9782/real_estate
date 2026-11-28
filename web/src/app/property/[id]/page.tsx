@@ -1,17 +1,12 @@
+import { Check, ChevronLeft, ExternalLink, Map as MapIcon, MapPin, ShieldAlert } from 'lucide-react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Gallery } from '@/components/Gallery';
-import { PropertyActions } from '@/components/PropertyActions';
+import { PropertyActions, ViewTracker } from '@/components/PropertyActions';
+import { Pill } from '@/components/ui';
 import { ApiError, serverGet } from '@/lib/api';
-import {
-  AMENITY_LABEL,
-  CATEGORY_LABEL,
-  cityName,
-  formatPrice,
-  priceSuffix,
-  SELLER_LABEL,
-  shortSpecs,
-} from '@/lib/format';
+import { AMENITY_LABEL, CATEGORY_LABEL, cityName, formatPrice, priceSuffix, SELLER_LABEL, shortSpecs } from '@/lib/format';
 import type { Property } from '@/lib/types';
 
 async function load(id: string): Promise<Property> {
@@ -35,106 +30,116 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const p = await load((await params).id);
+  const isPg = p.category === 'pg' || p.category === 'hostel';
 
-  const facts: [string, string | number | null | undefined][] = [
-    ['Type', `${CATEGORY_LABEL[p.category]} for ${p.listingType === 'rent' ? 'rent' : 'sale'}`],
-    ['BHK', p.bhk],
-    ['Sharing', p.sharing ? (p.sharing === 1 ? 'Single' : `${p.sharing} per room`) : null],
-    ['Total beds', p.totalBeds],
-    ['Bathrooms', p.bathrooms],
-    ['Area', p.areaSqft ? `${p.areaSqft} sq ft` : null],
-    ['Floor', p.floor !== null ? `${p.floor}${p.totalFloors ? ` of ${p.totalFloors}` : ''}` : null],
-    ['Furnishing', p.furnishing],
-    ['For', p.genderPreference === 'any' ? 'Anyone' : p.genderPreference === 'male' ? 'Boys / Men' : 'Girls / Women'],
-    ['Food', p.category === 'pg' || p.category === 'hostel' ? (p.foodIncluded ? 'Included' : 'Not included') : null],
-    ['Gate closes', p.gateClosingTime],
+  const facts = (
+    [
+      p.sharing ? [String(p.sharing), p.sharing === 1 ? 'single room' : 'per room'] : null,
+      p.bhk ? [String(p.bhk), 'BHK'] : null,
+      p.genderPreference !== 'any' ? [p.genderPreference === 'male' ? 'Boys' : 'Girls', 'only'] : null,
+      isPg ? [p.foodIncluded ? 'Yes' : 'No', 'food'] : null,
+      p.gateClosingTime ? [p.gateClosingTime, 'gate closes'] : null,
+      p.areaSqft ? [String(p.areaSqft), 'sq ft'] : null,
+      p.furnishing ? [p.furnishing === 'fully' ? 'Full' : p.furnishing === 'semi' ? 'Semi' : 'No', 'furnished'] : null,
+    ].filter(Boolean) as [string, string][]
+  ).slice(0, 4);
+
+  const rows: [string, string | null][] = [
+    ['Type', `${CATEGORY_LABEL[p.category]} for ${p.listingType}`],
     ['Available from', p.availableFrom],
     ['Lock-in', p.lockInMonths ? `${p.lockInMonths} months` : null],
     ['Notice period', p.noticePeriodDays ? `${p.noticePeriodDays} days` : null],
+    ['Bathrooms', p.bathrooms ? String(p.bathrooms) : null],
+    ['Floor', p.floor !== null ? `${p.floor}${p.totalFloors ? ` of ${p.totalFloors}` : ''}` : null],
     ['RERA', p.reraNumber],
     ['Posted by', SELLER_LABEL[p.postedAs] ?? p.postedAs],
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-      <div className="space-y-6">
-        <Gallery images={p.images} title={p.title} />
+    <div className="flex flex-col gap-5">
+      <Link href="/search" className="-ml-2 flex min-h-10 w-fit items-center gap-1 rounded-lg px-2 text-sm font-semibold text-muted hover:text-midnight">
+        <ChevronLeft size={18} aria-hidden /> Back to search
+      </Link>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-7">
+          <Gallery images={p.images} title={p.title} seed={p.listingNo} />
 
-        <div>
-          <p className="text-xs text-gray-500">Listing #{p.listingNo}</p>
-          <h1 className="text-2xl font-bold">{p.title}</h1>
-          <p className="mt-1 text-gray-600">
-            {p.locality}, {cityName(p.city)}
-            {p.address && <span className="text-gray-400"> · {p.address}</span>}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {p.sellerVerified && <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">✓ Verified seller</span>}
-            {p.noBrokerage && <span className="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">No brokerage</span>}
-            {shortSpecs(p).map((s) => <span key={s} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">{s}</span>)}
-          </div>
-        </div>
-
-        <section className="card p-5">
-          <h2 className="mb-3 font-semibold">Details</h2>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-            {facts.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-xs text-gray-500">{k}</dt>
-                <dd className="font-medium capitalize">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {p.amenities.length > 0 && (
-          <section className="card p-5">
-            <h2 className="mb-3 font-semibold">Amenities</h2>
-            <div className="flex flex-wrap gap-2">
-              {p.amenities.map((a) => <span key={a} className="rounded-lg border border-gray-200 px-3 py-1 text-sm">{AMENITY_LABEL[a] ?? a}</span>)}
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {p.sellerVerified && <Pill tone="teal"><Check size={14} strokeWidth={2.2} aria-hidden />Verified</Pill>}
+              {p.noBrokerage && <Pill tone="green">No brokerage</Pill>}
+              <Pill>#{p.listingNo}</Pill>
             </div>
-          </section>
-        )}
-
-        {p.description && (
-          <section className="card p-5">
-            <h2 className="mb-2 font-semibold">About this property</h2>
-            <p className="whitespace-pre-line text-sm text-gray-700">{p.description}</p>
-          </section>
-        )}
-
-        <section className="card overflow-hidden">
-          <div className="p-5 pb-3">
-            <h2 className="font-semibold">Location</h2>
-            {p.nearbyLandmarks.length > 0 && <p className="text-sm text-gray-600">Near {p.nearbyLandmarks.join(', ')}</p>}
+            <h1 className="font-display text-[26px] leading-tight font-bold md:text-[32px]">{p.title}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
+              <MapPin size={17} aria-hidden />
+              {p.locality}, {cityName(p.city)}
+              {p.address && <span className="text-faint">· {p.address}</span>}
+              <ViewTracker p={p} />
+            </div>
           </div>
-          <iframe
-            title="Map"
-            className="h-64 w-full border-0"
-            loading="lazy"
-            src={`https://www.openstreetmap.org/export/embed.html?bbox=${p.lng - 0.01},${p.lat - 0.006},${p.lng + 0.01},${p.lat + 0.006}&marker=${p.lat},${p.lng}`}
-          />
-        </section>
+
+          {facts.length > 0 && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {facts.map(([v, l]) => (
+                <div key={l} className="flex flex-col items-center gap-1 rounded-[14px] border border-line px-2 py-3.5 text-center">
+                  <span className="font-display text-lg font-bold">{v}</span>
+                  <span className="text-xs font-medium text-muted">{l}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {p.amenities.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold">What you get</h2>
+              <div className="flex flex-wrap gap-2">
+                {p.amenities.map((a) => (
+                  <span key={a} className="flex items-center gap-1.5 rounded-[10px] bg-ground px-3 py-2 text-sm text-ink-2">
+                    <Check size={15} className="text-teal" aria-hidden /> {AMENITY_LABEL[a] ?? a}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {p.description && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-base font-semibold">About</h2>
+              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink-2">{p.description}</p>
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-1 text-base font-semibold">Details</h2>
+            <dl>
+              {rows
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k} className="flex min-h-11 items-center justify-between border-b border-hair text-sm">
+                    <dt className="text-muted">{k}</dt>
+                    <dd className="font-semibold capitalize">{v}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+
+          <a href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-teal-tint p-4 hover:bg-[#dcefeb]">
+            <MapIcon size={20} className="text-teal" aria-hidden />
+            <span className="flex-1 text-sm font-semibold text-teal-deep">{p.nearbyLandmarks.length ? `Near ${p.nearbyLandmarks.join(', ')}` : 'See on map'}</span>
+            <ExternalLink size={17} className="text-teal-dark" aria-hidden />
+          </a>
+
+          <div className="flex items-start gap-3 rounded-[14px] bg-saffron-tint p-3.5 text-[13px] text-saffron-deep">
+            <ShieldAlert size={19} className="shrink-0 text-saffron-text" aria-hidden />
+            Visit before paying anything. Our team never asks for money on a call.
+          </div>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <PropertyActions p={p} />
+        </aside>
       </div>
-
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-        <div className="card p-5">
-          <p className="text-2xl font-bold">
-            {formatPrice(p.price)}
-            <span className="text-base font-normal text-gray-500">{priceSuffix(p)}</span>
-          </p>
-          <div className="mt-1 space-y-0.5 text-sm text-gray-600">
-            {p.deposit > 0 && <p>Deposit: {formatPrice(p.deposit)}</p>}
-            <p>Brokerage: {p.brokerage > 0 ? formatPrice(p.brokerage) : 'None'}</p>
-            {p.priceNegotiable && <p>Price negotiable</p>}
-          </div>
-          <div className="mt-4">
-            <PropertyActions propertyId={p.id} />
-          </div>
-        </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-          <b>Stay safe:</b> visit the property before paying anything. Our support team will never ask for payment over a call.
-        </div>
-      </aside>
     </div>
   );
 }

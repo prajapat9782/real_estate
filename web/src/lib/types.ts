@@ -120,3 +120,27 @@ export interface AdminEnquiry {
   buyer: { id: string; name: string | null; phone: string } | null;
   property: { id: string; listingNo: number; title: string; city: string; locality: string } | null;
 }
+
+export interface Enquiry {
+  id: string;
+  status: EnquiryStatus;
+  channel: 'call' | 'whatsapp' | 'form';
+  message: string | null;
+  createdAt: string;
+  property: { id: string; listingNo: number; title: string; locality: string } | null;
+}
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, string>;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface SupportInfo {
+  phone: string;
+  whatsapp: string;
+}

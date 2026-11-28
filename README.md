@@ -42,6 +42,7 @@ cp .env.example .env.local
 npm install
 npm run dev                   # http://localhost:3001
 ```
+Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: home, search + filters, property detail, login/signup, saved, profile, enquiries, notifications, help, coaching, My listings aur 4-step "Add property" wizard. Phone par niche 4 tabs aate hain, desktop par upar nav. Shared UI pieces `web/src/components/ui.tsx` aur dialogs `web/src/components/dialogs.tsx` mein hain.
 
 ### Step 4: Mobile app
 ```bash

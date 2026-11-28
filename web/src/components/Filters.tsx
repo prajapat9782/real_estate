@@ -1,182 +1,218 @@
 'use client';
 
+import { ArrowRight, SlidersHorizontal, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import type { City } from '@/lib/types';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
+import { CATEGORY_LABEL, shortPrice } from '@/lib/format';
+import { activeFilterCount, SEARCH_PARAMS } from '@/lib/search';
+import type { Category, City } from '@/lib/types';
+import { CheckTile, Chip, cx, Modal, Segmented, Switch } from './ui';
 
-const CATEGORIES = [
-  ['pg', 'PG'], ['hostel', 'Hostel'], ['room', 'Room'], ['flat', 'Flat'],
-  ['house', 'House'], ['plot', 'Plot'], ['commercial', 'Commercial'],
-] as const;
+const TYPES: [Category, string][] = [
+  ['pg', 'per bed'], ['hostel', 'per bed'], ['room', 'single room'], ['flat', '1–4 BHK'], ['house', 'independent'], ['plot', 'land'],
+];
+const BUDGETS: [string, string][] = [['5000', '₹5k'], ['10000', '₹10k'], ['15000', '₹15k'], ['', 'Any']];
 
+function apiQuery(sp: URLSearchParams) {
+  const q = new URLSearchParams();
+  for (const k of SEARCH_PARAMS) {
+    const v = sp.get(k);
+    if (v) q.set(k, v);
+  }
+  return q;
+}
+
+/** The filter controls. `draft` is edited; the caller decides when to apply it. */
+function FilterFields({ draft, set, cities }: { draft: URLSearchParams; set: (patch: Record<string, string | null>) => void; cities: City[] }) {
+  const get = (k: string) => draft.get(k) ?? '';
+  const cats = get('categories').split(',').filter(Boolean);
+  const rent = get('listingType') !== 'sale';
+  const city = cities.find((c) => c.slug === get('city'));
+  const budget = get('maxPrice');
+  const budgetIdx = Math.max(0, BUDGETS.findIndex(([v]) => v === budget));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Segmented<string> label="Rent or buy" options={[['rent', 'Rent'], ['sale', 'Buy']]} value={rent ? 'rent' : 'sale'} onChange={(v) => set({ listingType: v, maxPrice: null, foodIncluded: null, gender: null })} />
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="f-city" className="label">City</label>
+          <select id="f-city" className="input" value={get('city')} onChange={(e) => set({ city: e.target.value || null, locality: null })}>
+            <option value="">All cities</option>
+            {cities.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-loc" className="label">Locality</label>
+          <select id="f-loc" className="input" value={get('locality')} disabled={!city} onChange={(e) => set({ locality: e.target.value || null })}>
+            <option value="">Any</option>
+            {city?.localities.map((l) => <option key={l}>{l}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend className="label">Property type</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+          {TYPES.map(([id, sub]) => (
+            <CheckTile
+              key={id}
+              label={CATEGORY_LABEL[id]}
+              sub={sub}
+              selected={cats.includes(id)}
+              onClick={() => set({ categories: (cats.includes(id) ? cats.filter((c) => c !== id) : [...cats, id]).join(',') || null })}
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      {rent && (
+        <fieldset>
+          <legend className="label">Monthly budget</legend>
+          <p className="mb-3 font-display text-xl font-bold">{budget ? `Up to ₹${Number(budget).toLocaleString('en-IN')}` : 'Any budget'}</p>
+          <div aria-hidden className="relative mx-2.5 mb-4 h-1 rounded-full bg-line">
+            <span className="absolute inset-y-0 left-0 rounded-full bg-teal" style={{ width: `${((budgetIdx + 1) / BUDGETS.length) * 100}%` }} />
+            <span className="absolute top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-teal shadow-[0_2px_8px_rgba(15,118,110,0.4)]" style={{ left: `${((budgetIdx + 1) / BUDGETS.length) * 100}%` }} />
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {BUDGETS.map(([v, l]) => (
+              <Chip key={l} dark selected={budget === v} onClick={() => set({ maxPrice: v || null })}>{l}</Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {rent && (
+        <div>
+          <span className="label">For</span>
+          <Segmented<string> label="For" options={[['', 'Anyone'], ['male', 'Boys'], ['female', 'Girls']]} value={get('gender')} onChange={(v) => set({ gender: v || null })} />
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-line px-3.5">
+        {rent && <Switch label="Food included" hint="Breakfast and dinner" checked={get('foodIncluded') === 'true'} onChange={(v) => set({ foodIncluded: v ? 'true' : null })} />}
+        <Switch label="No brokerage" hint="Direct and PG owner listings only" checked={get('noBrokerage') === 'true'} onChange={(v) => set({ noBrokerage: v ? 'true' : null })} />
+        <Switch label="Verified only" hint="Sellers checked by our team" last checked={get('verifiedOnly') === 'true'} onChange={(v) => set({ verifiedOnly: v ? 'true' : null })} />
+      </div>
+    </div>
+  );
+}
+
+function useCount(draft: URLSearchParams) {
+  const [count, setCount] = useState<number | null>(null);
+  const key = apiQuery(draft).toString();
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const q = new URLSearchParams(key);
+      q.set('limit', '1');
+      q.delete('page');
+      api<{ total: number }>(`/properties?${q}`).then((r) => setCount(r.total)).catch(() => setCount(null));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [key]);
+  return count;
+}
+
+/** Desktop: sticky sidebar that applies at once. Phone: "Filters" button that opens a sheet with a live count. */
 export function Filters({ cities }: { cities: City[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(() => new URLSearchParams(sp.toString()));
+  const count = useCount(draft);
 
-  const get = (k: string) => sp.get(k) ?? '';
-  const set = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(sp.toString());
-    for (const [k, v] of Object.entries(patch)) {
+  useEffect(() => setDraft(new URLSearchParams(sp.toString())), [sp]);
+
+  const patch = (base: URLSearchParams, p: Record<string, string | null>) => {
+    const next = new URLSearchParams(base.toString());
+    for (const [k, v] of Object.entries(p)) {
       if (v === null || v === '') next.delete(k);
       else next.set(k, v);
     }
     next.delete('page');
-    router.push(`${pathname}?${next.toString()}`);
+    return next;
   };
-
-  const cats = get('categories').split(',').filter(Boolean);
-  const toggleCat = (c: string) => {
-    const nextCats = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
-    set({ categories: nextCats.join(',') || null });
+  const apply = (q: URLSearchParams) => router.push(`${pathname}?${q.toString()}`, { scroll: false });
+  const clear = () => {
+    const keep = new URLSearchParams();
+    for (const k of ['listingType', 'city']) if (sp.get(k)) keep.set(k, sp.get(k)!);
+    return keep;
   };
-
-  const city = cities.find((c) => c.slug === get('city'));
+  const n = activeFilterCount(sp);
 
   return (
-    <aside className="card p-4">
-      <button className="flex w-full items-center justify-between font-semibold lg:pointer-events-none" onClick={() => setOpen(!open)}>
-        Filters <span className="text-gray-400 lg:hidden">{open ? '▲' : '▼'}</span>
+    <>
+      <aside className="sticky top-24 hidden self-start rounded-[20px] border border-line p-5 lg:block">
+        <div className="mb-5 flex items-baseline justify-between">
+          <h2 className="font-display text-xl font-bold">Filters</h2>
+          {n > 0 && <button onClick={() => apply(clear())} className="text-sm font-semibold text-teal-dark underline">Clear all</button>}
+        </div>
+        <FilterFields draft={sp as unknown as URLSearchParams} set={(p) => apply(patch(new URLSearchParams(sp.toString()), p))} cities={cities} />
+      </aside>
+
+      <button onClick={() => setOpen(true)} className="btn min-h-10 rounded-full bg-midnight px-4 text-sm text-white lg:hidden">
+        <SlidersHorizontal size={16} aria-hidden /> Filters{n > 0 ? ` · ${n}` : ''}
       </button>
-
-      <div className={`${open ? 'block' : 'hidden'} mt-4 space-y-4 lg:block`}>
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 text-sm">
-          {(['rent', 'sale'] as const).map((t) => (
+      <Modal open={open} onClose={() => setOpen(false)} labelledBy="filters-title" wide>
+        <div className="flex max-h-[88vh] flex-col">
+          <div className="px-5 pt-3 pb-3 sm:pt-6">
+            <h2 id="filters-title" className="font-display text-2xl font-bold">Filters</h2>
+            <p className="text-[13px] font-semibold text-teal-dark">{count === null ? 'Counting…' : `${count} places match`}</p>
+          </div>
+          <div className="flex-1 overflow-y-auto px-5 pb-4">
+            <FilterFields draft={draft} set={(p) => setDraft(patch(draft, p))} cities={cities} />
+          </div>
+          <div className="flex items-center gap-2 border-t border-hair px-5 py-3">
+            <button onClick={() => setDraft(clear())} className="btn-quiet text-midnight underline">Clear all</button>
             <button
-              key={t}
-              onClick={() => set({ listingType: t })}
-              className={`rounded-md py-1.5 ${get('listingType') === t ? 'bg-white font-medium shadow-sm' : 'text-gray-600'}`}
+              className="btn-primary min-h-[52px] flex-1"
+              onClick={() => {
+                apply(draft);
+                setOpen(false);
+              }}
             >
-              {t === 'rent' ? 'Rent' : 'Buy'}
+              {count === null ? 'Show places' : `Show ${count} places`} <ArrowRight size={18} aria-hidden />
             </button>
-          ))}
-        </div>
-
-        <div>
-          <label className="label">City</label>
-          <select className="input" value={get('city')} onChange={(e) => set({ city: e.target.value, locality: null, lat: null, lng: null })}>
-            <option value="">All cities</option>
-            {cities.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-          </select>
-        </div>
-
-        {city && (
-          <div>
-            <label className="label">Locality</label>
-            <select className="input" value={get('locality')} onChange={(e) => set({ locality: e.target.value })}>
-              <option value="">Any locality</option>
-              {city.localities.map((l) => <option key={l}>{l}</option>)}
-            </select>
-          </div>
-        )}
-
-        <div>
-          <label className="label">Type</label>
-          <div className="flex flex-wrap gap-1.5">
-            {CATEGORIES.map(([v, l]) => (
-              <button
-                key={v}
-                onClick={() => toggleCat(v)}
-                className={`rounded-full border px-3 py-1 text-xs ${cats.includes(v) ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-gray-300'}`}
-              >
-                {l}
-              </button>
-            ))}
           </div>
         </div>
-
-        <div>
-          <label className="label">Budget (₹)</label>
-          <div className="flex gap-2">
-            <input className="input" type="number" placeholder="Min" defaultValue={get('minPrice')} onBlur={(e) => set({ minPrice: e.target.value })} />
-            <input className="input" type="number" placeholder="Max" defaultValue={get('maxPrice')} onBlur={(e) => set({ maxPrice: e.target.value })} />
-          </div>
-        </div>
-
-        <div>
-          <label className="label">For</label>
-          <select className="input" value={get('gender')} onChange={(e) => set({ gender: e.target.value })}>
-            <option value="">Anyone</option>
-            <option value="male">Boys / Men</option>
-            <option value="female">Girls / Women</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="label">Furnishing</label>
-          <select className="input" value={get('furnishing')} onChange={(e) => set({ furnishing: e.target.value })}>
-            <option value="">Any</option>
-            <option value="fully">Fully furnished</option>
-            <option value="semi">Semi-furnished</option>
-            <option value="unfurnished">Unfurnished</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="label">BHK</label>
-          <div className="flex gap-1.5">
-            {['1', '2', '3', '4'].map((b) => {
-              const list = get('bhk').split(',').filter(Boolean);
-              const on = list.includes(b);
-              return (
-                <button
-                  key={b}
-                  onClick={() => set({ bhk: (on ? list.filter((x) => x !== b) : [...list, b]).join(',') || null })}
-                  className={`rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-gray-300'}`}
-                >
-                  {b}{b === '4' ? '+' : ''}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-2 text-sm">
-          {[
-            ['foodIncluded', 'Food included'],
-            ['noBrokerage', 'No brokerage'],
-            ['ownerOnly', 'Direct from owner'],
-          ].map(([k, l]) => (
-            <label key={k} className="flex items-center gap-2">
-              <input type="checkbox" checked={get(k) === 'true'} onChange={(e) => set({ [k]: e.target.checked ? 'true' : null })} />
-              {l}
-            </label>
-          ))}
-        </div>
-
-        <NearMe active={!!get('lat')} onSet={(lat, lng) => set({ lat: String(lat), lng: String(lng), radiusKm: '5', sort: 'distance' })} onClear={() => set({ lat: null, lng: null, radiusKm: null, sort: null })} />
-
-        <button className="btn-outline w-full" onClick={() => router.push(pathname)}>Clear all</button>
-      </div>
-    </aside>
+      </Modal>
+    </>
   );
 }
 
-function NearMe({ active, onSet, onClear }: { active: boolean; onSet: (lat: number, lng: number) => void; onClear: () => void }) {
-  const [err, setErr] = useState('');
-  if (active) {
-    return (
-      <button className="btn-outline w-full text-brand-700" onClick={onClear}>
-        ✕ Showing within 5 km of you
-      </button>
-    );
-  }
+/** Removable chips for the filters that are on, plus a sort picker. */
+export function ActiveChips() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const remove = (keys: string[]) => {
+    const next = new URLSearchParams(sp.toString());
+    keys.forEach((k) => next.delete(k));
+    next.delete('page');
+    if (keys.includes('lat') && next.get('sort') === 'distance') next.delete('sort');
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+  const chips: [string, string[]][] = [];
+  const cats = sp.get('categories');
+  if (cats) chips.push([cats.split(',').map((c) => CATEGORY_LABEL[c as Category] ?? c).join(', '), ['categories']]);
+  if (sp.get('maxPrice')) chips.push([`Under ${shortPrice(Number(sp.get('maxPrice')))}`, ['maxPrice']]);
+  if (sp.get('gender')) chips.push([sp.get('gender') === 'male' ? 'Boys' : 'Girls', ['gender']]);
+  if (sp.get('lat')) chips.push([`Near ${sp.get('near') ?? 'you'}`, ['lat', 'lng', 'radiusKm', 'near']]);
+  if (sp.get('foodIncluded')) chips.push(['Food', ['foodIncluded']]);
+  if (sp.get('noBrokerage')) chips.push(['No brokerage', ['noBrokerage']]);
+  if (sp.get('verifiedOnly')) chips.push(['Verified', ['verifiedOnly']]);
+  if (sp.get('q')) chips.push([`“${sp.get('q')}”`, ['q']]);
+  if (chips.length === 0) return null;
   return (
-    <div>
-      <button
-        className="btn-outline w-full"
-        onClick={() => {
-          if (!navigator.geolocation) return setErr('Location not supported');
-          navigator.geolocation.getCurrentPosition(
-            (pos) => onSet(pos.coords.latitude, pos.coords.longitude),
-            () => setErr('Allow location access to use this'),
-          );
-        }}
-      >
-        📍 Near me
-      </button>
-      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
-    </div>
+    <>
+      {chips.map(([label, keys]) => (
+        <button key={label} onClick={() => remove(keys)} className={cx('inline-flex min-h-10 items-center gap-1.5 rounded-full bg-teal-tint px-3.5 text-[13px] font-semibold text-teal-dark hover:bg-[#dcefeb]')} aria-label={`Remove filter ${label}`}>
+          {label} <X size={14} aria-hidden />
+        </button>
+      ))}
+    </>
   );
 }

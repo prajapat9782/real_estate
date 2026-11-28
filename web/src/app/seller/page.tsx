@@ -1,161 +1,214 @@
 'use client';
 
+import { HomeIcon, Info, MoreVertical, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { MarkRentedDialog } from '@/components/dialogs';
 import { RequireAuth } from '@/components/RequireAuth';
+import { cx, EmptyState, IconBadge, Modal, OptionTile, Pill, PhotoPlaceholder, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { CATEGORY_LABEL, cityName, formatPrice, priceSuffix, STATUS_STYLE } from '@/lib/format';
-import type { Paginated, Property, PropertyStats, Role } from '@/lib/types';
+import { formatPrice, SELLER_LABEL, shortSuffix } from '@/lib/format';
+import type { Paginated, Property, Role } from '@/lib/types';
 
-const SELLER_TYPES: { value: Role; label: string; hint: string }[] = [
-  { value: 'owner', label: 'Owner', hint: 'I own the flat / house / room' },
-  { value: 'pg_owner', label: 'PG / Hostel owner', hint: 'I run a PG or hostel' },
-  { value: 'broker', label: 'Broker / Agent', hint: 'I list properties for others' },
-  { value: 'builder', label: 'Builder', hint: 'I sell units in my project' },
+
+const SELLER_TYPES: [Role, string, string][] = [
+  ['owner', 'Owner', 'I own the flat, house or room'],
+  ['pg_owner', 'PG / Hostel owner', 'I run a PG or hostel'],
+  ['broker', 'Broker / Agent', 'I list properties for others'],
+  ['builder', 'Builder', 'I sell units in my project'],
 ];
 
 function BecomeSeller() {
   const { reload } = useAuth();
   const [busy, setBusy] = useState(false);
-  const choose = async (sellerType: Role) => {
-    setBusy(true);
-    await api('/users/me/seller-role', { method: 'POST', body: { sellerType } });
-    await reload();
-    setBusy(false);
-  };
   return (
-    <div className="mx-auto max-w-lg">
-      <h1 className="text-xl font-bold">List your property</h1>
-      <p className="mb-4 mt-1 text-sm text-gray-500">Tell us who you are. Every listing is checked by our team before it goes live.</p>
-      <div className="grid gap-2">
-        {SELLER_TYPES.map((t) => (
-          <button key={t.value} disabled={busy} onClick={() => void choose(t.value)} className="card p-4 text-left hover:border-brand-500">
-            <p className="font-semibold">{t.label}</p>
-            <p className="text-sm text-gray-500">{t.hint}</p>
-          </button>
-        ))}
+    <div className="mx-auto flex max-w-lg flex-col gap-5">
+      <IconBadge icon={HomeIcon} />
+      <div className="mt-2">
+        <h1 className="font-display text-[28px] font-bold">List your property</h1>
+        <p className="mt-1 text-sm text-muted">Reach students and working people moving to your city. Tell us who you are to start.</p>
       </div>
+      {SELLER_TYPES.map(([id, t, s]) => (
+        <OptionTile
+          key={id}
+          action
+          title={t}
+          subtitle={s}
+          selected={false}
+          onClick={async () => {
+            if (busy) return;
+            setBusy(true);
+            await api('/users/me/seller-role', { method: 'POST', body: { sellerType: id } });
+            await reload();
+            setBusy(false);
+          }}
+        />
+      ))}
     </div>
   );
 }
 
-function StatsPanel({ id }: { id: string }) {
-  const [s, setS] = useState<PropertyStats | null>(null);
-  useEffect(() => {
-    api<PropertyStats>(`/properties/${id}/stats`).then(setS).catch(() => {});
-  }, [id]);
-  if (!s) return <p className="text-xs text-gray-500">Loading stats…</p>;
-  const max = Math.max(1, ...s.last30Days.map((d) => d.views));
-  return (
-    <div className="mt-3 rounded-lg bg-gray-50 p-3">
-      <p className="mb-2 text-xs font-medium text-gray-600">Views, last 30 days</p>
-      <div className="flex h-16 items-end gap-[2px]">
-        {s.last30Days.map((d) => (
-          <div key={d.day} title={`${d.day}: ${d.views}`} className="flex-1 rounded-t bg-brand-500" style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views ? 2 : 0 }} />
-        ))}
-      </div>
-    </div>
-  );
-}
+const STATUS: Record<string, [string, 'green' | 'saffronTint' | 'danger' | 'grey']> = {
+  active: ['Live', 'green'],
+  pending: ['In review', 'saffronTint'],
+  rejected: ['Needs changes', 'danger'],
+  paused: ['Paused', 'grey'],
+  rented: ['Rented', 'grey'],
+  sold: ['Sold', 'grey'],
+};
 
-function ListingRow({ p, onChange }: { p: Property; onChange: () => void }) {
-  const [showStats, setShowStats] = useState(false);
+function ListingRow({ p, reload }: { p: Property; reload: () => void }) {
+  const router = useRouter();
+  const [menu, setMenu] = useState(false);
+  const [rented, setRented] = useState(false);
+  const [del, setDel] = useState(false);
   const [error, setError] = useState('');
-  const status = STATUS_STYLE[p.status!];
+  const [label, tone] = STATUS[p.status!] ?? [p.status!, 'grey'];
 
-  const act = async (fn: () => Promise<unknown>) => {
+  const setStatus = async (status: string) => {
     setError('');
     try {
-      await fn();
-      onChange();
+      await api(`/properties/${p.id}/status`, { method: 'PATCH', body: { status } });
+      reload();
     } catch (e) {
       setError((e as Error).message);
     }
   };
-  const setStatus = (status: string) => act(() => api(`/properties/${p.id}/status`, { method: 'PATCH', body: { status } }));
-  const remove = () => {
-    if (confirm('Delete this listing permanently?')) void act(() => api(`/properties/${p.id}`, { method: 'DELETE' }));
+  const remove = async () => {
+    await api(`/properties/${p.id}`, { method: 'DELETE' });
+    setDel(false);
+    reload();
   };
 
+  const main: [string, () => void] | null =
+    p.status === 'active' ? ['Pause', () => void setStatus('paused')]
+    : p.status === 'pending' ? ['Add photos', () => router.push(`/seller/${p.id}/edit?step=1`)]
+    : p.status === 'rejected' ? ['Fix & resend', () => router.push(`/seller/${p.id}/edit`)]
+    : (p.status === 'paused' || ((p.status === 'rented' || p.status === 'sold') && p.approvedAt)) ? ['Make live', () => void setStatus('active')]
+    : null;
+
   return (
-    <div className="card p-4">
-      <div className="flex gap-4">
-        <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="h-full w-full object-cover" />}
-        </div>
+    <div className="flex flex-col gap-3 rounded-2xl border border-line p-3">
+      <div className="flex gap-3">
+        <Link href={`/property/${p.id}`} className="size-[72px] shrink-0 overflow-hidden rounded-xl">
+          {p.images[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.images[0].thumbUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <PhotoPlaceholder seed={p.listingNo} className="h-full w-full" />
+          )}
+        </Link>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded px-2 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
-            <span className="text-xs text-gray-400">#{p.listingNo} · {CATEGORY_LABEL[p.category]}</span>
+          <div className="flex items-center gap-1.5">
+            <Pill tone={tone}>{label}</Pill>
+            <span className="text-xs text-muted-2">#{p.listingNo}</span>
           </div>
-          <p className="mt-1 truncate font-semibold">{p.title}</p>
-          <p className="text-sm text-gray-600">
-            {p.locality}, {cityName(p.city)} · {formatPrice(p.price)}{priceSuffix(p)}
-          </p>
-          {p.status === 'rejected' && p.rejectionReason && (
-            <p className="mt-1 text-sm text-red-700">Admin note: {p.rejectionReason}</p>
+          <Link href={`/property/${p.id}`} className="mt-1 block truncate text-[15px] font-semibold hover:underline">{p.title}</Link>
+          <p className="text-[13px] text-muted">{p.locality} · {formatPrice(p.price)}{shortSuffix(p.priceUnit)}</p>
+        </div>
+        <div className="relative">
+          <button onClick={() => setMenu(!menu)} aria-label="More actions" aria-expanded={menu} className="flex size-10 items-center justify-center rounded-full text-muted hover:bg-ground">
+            <MoreVertical size={19} aria-hidden />
+          </button>
+          {menu && (
+            <div className="absolute top-10 right-0 z-10 w-44 overflow-hidden rounded-[14px] border border-line bg-white py-1 shadow-[0_12px_32px_rgba(17,24,39,0.12)]" onMouseLeave={() => setMenu(false)}>
+              <Link href={`/seller/${p.id}/edit`} className="block px-4 py-2.5 text-sm hover:bg-ground">Edit</Link>
+              {(p.status === 'active' || p.status === 'paused') && (
+                <button onClick={() => { setMenu(false); setRented(true); }} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-ground">
+                  {p.listingType === 'rent' ? 'Mark rented' : 'Mark sold'}
+                </button>
+              )}
+              <button onClick={() => { setMenu(false); setDel(true); }} className="block w-full px-4 py-2.5 text-left text-sm text-danger hover:bg-danger-soft">Delete</button>
+            </div>
           )}
         </div>
-        <div className="hidden shrink-0 grid-cols-3 gap-4 text-center sm:grid">
-          {[['Views', p.viewsCount], ['Saves', p.savesCount], ['Enquiries', p.enquiriesCount]].map(([l, v]) => (
-            <div key={l as string}>
-              <p className="text-lg font-bold">{v}</p>
-              <p className="text-xs text-gray-500">{l}</p>
-            </div>
-          ))}
+      </div>
+      {p.status === 'rejected' && p.rejectionReason && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-saffron-tint p-3 text-[13px] text-saffron-deep">
+          <Info size={17} className="mt-px shrink-0 text-saffron-text" aria-hidden /> Admin note: {p.rejectionReason}
         </div>
+      )}
+      <div className="flex items-center gap-2 border-t border-hair pt-2.5">
+        <span className="flex-1 text-xs text-muted">{p.status === 'pending' ? 'Usually approved within a day' : `${p.viewsCount ?? 0} views · ${p.enquiriesCount ?? 0} enquiries`}</span>
+        {main && <button onClick={main[1]} className="btn-outline min-h-9 px-3 text-[13px]">{main[0]}</button>}
+        {p.status === 'active' ? (
+          <button onClick={() => setRented(true)} className="btn-quiet min-h-9 text-[13px]">{p.listingType === 'rent' ? 'Rented' : 'Sold'}</button>
+        ) : (
+          <Link href={`/seller/${p.id}/edit`} className="btn-quiet min-h-9 text-[13px]">Edit</Link>
+        )}
       </div>
+      {error && <p className="text-xs text-danger">{error}</p>}
 
-      <div className="mt-3 flex flex-wrap gap-2 text-xs">
-        <Link href={`/seller/${p.id}/edit`} className="btn-outline py-1">Edit / photos</Link>
-        {p.status === 'active' && <button className="btn-outline py-1" onClick={() => void setStatus('paused')}>Pause</button>}
-        {(p.status === 'paused' || p.status === 'rented') && p.approvedAt && (
-          <button className="btn-outline py-1" onClick={() => void setStatus('active')}>Make live again</button>
-        )}
-        {(p.status === 'active' || p.status === 'paused') && (
-          <button className="btn-outline py-1" onClick={() => void setStatus(p.listingType === 'rent' ? 'rented' : 'sold')}>
-            Mark {p.listingType === 'rent' ? 'rented' : 'sold'}
-          </button>
-        )}
-        <button className="btn-outline py-1" onClick={() => setShowStats(!showStats)}>{showStats ? 'Hide stats' : 'Stats'}</button>
-        {p.status === 'active' && <Link href={`/property/${p.id}`} className="btn-outline py-1">View public page</Link>}
-        <button className="btn py-1 text-red-600 hover:bg-red-50" onClick={remove}>Delete</button>
-      </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-      {showStats && <StatsPanel id={p.id} />}
+      <MarkRentedDialog p={p} open={rented} onClose={() => setRented(false)} onDone={reload} />
+      <Modal open={del} onClose={() => setDel(false)} labelledBy={`del-${p.id}`} variant="center">
+        <div className="flex flex-col items-center gap-4 p-6 pt-8 text-center">
+          <IconBadge icon={Trash2} tone="danger" />
+          <div>
+            <h2 id={`del-${p.id}`} className="font-display text-[22px] font-bold">Delete this listing?</h2>
+            <p className="mt-1.5 text-sm text-muted">{p.title} and its photos, views and enquiries will be removed for good.</p>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-2.5">
+            <button className="btn-primary min-h-[50px]" onClick={() => setDel(false)}>Keep it</button>
+            <button className="btn-outline min-h-[50px] text-danger" onClick={() => void remove()}>Delete</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
 
-function SellerDashboard() {
+function Dashboard() {
   const { user } = useAuth();
-  const [data, setData] = useState<Paginated<Property> | null>(null);
-
+  const [items, setItems] = useState<Property[] | null>(null);
+  const [tab, setTab] = useState<'all' | 'live' | 'review' | 'off'>('all');
   const load = useCallback(() => {
-    api<Paginated<Property>>('/properties/mine?limit=50').then(setData).catch(() => setData(null));
+    api<Paginated<Property>>('/properties/mine?limit=50').then((r) => setItems(r.items)).catch(() => setItems([]));
   }, []);
-
   useEffect(() => {
     if (user?.isSeller) load();
   }, [user, load]);
 
   if (!user?.isSeller) return <BecomeSeller />;
+  const sum = (f: (p: Property) => number | undefined) => items?.reduce((a, p) => a + (f(p) ?? 0), 0) ?? 0;
+  const inTab = (p: Property, t: string) =>
+    t === 'live' ? p.status === 'active' : t === 'review' ? p.status === 'pending' || p.status === 'rejected' : t === 'off' ? ['paused', 'rented', 'sold'].includes(p.status!) : true;
+  const shown = items?.filter((p) => inTab(p, tab));
+  const roles = user.roles.filter((r) => SELLER_LABEL[r]).map((r) => SELLER_LABEL[r]).join(', ');
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">My listings</h1>
-        <Link href="/seller/new" className="btn-primary">+ Add property</Link>
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[28px] font-bold">My listings</h1>
+          <p className="text-[13px] text-muted">{roles}{user.isSellerVerified ? ' · Verified' : ''}</p>
+        </div>
+        <Link href="/seller/new" className="btn-primary"><Plus size={18} aria-hidden /> Add</Link>
       </div>
-      {!data ? (
-        <p className="text-sm text-gray-500">Loading…</p>
-      ) : data.items.length === 0 ? (
-        <div className="card p-10 text-center text-sm text-gray-500">No listings yet. Add your first property.</div>
+      <div className="grid grid-cols-3 gap-2 md:max-w-xl">
+        {([['Views', sum((p) => p.viewsCount), 'bg-teal-tint text-teal-dark'], ['Saves', sum((p) => p.savesCount), 'bg-fill text-midnight'], ['Enquiries', sum((p) => p.enquiriesCount), 'bg-saffron-tint text-saffron-text']] as [string, number, string][]).map(([l, v, c]) => (
+          <div key={l} className={cx('rounded-[14px] p-3.5', c)}>
+            <p className="font-display text-[22px] font-bold">{v}</p>
+            <p className="text-xs font-medium">{l}</p>
+          </div>
+        ))}
+      </div>
+      <p className="-mt-3 text-xs text-muted">All listings · all time</p>
+      <div role="tablist" aria-label="Status" className="flex gap-5 overflow-x-auto border-b border-line">
+        {([['all', 'All'], ['live', 'Live'], ['review', 'In review'], ['off', 'Off']] as const).map(([id, l]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('-mb-px min-h-11 shrink-0 border-b-2 text-sm font-semibold', tab === id ? 'border-teal text-midnight' : 'border-transparent text-muted')}>
+            {l} · {items?.filter((p) => inTab(p, id)).length ?? 0}
+          </button>
+        ))}
+      </div>
+      {!shown ? (
+        <Spinner />
+      ) : shown.length === 0 ? (
+        <EmptyState icon={HomeIcon} message={items?.length ? 'Nothing in this tab.' : 'No listings yet. Add your first property, it takes about 5 minutes.'} action={!items?.length ? <Link href="/seller/new" className="btn-primary">Add property</Link> : undefined} />
       ) : (
-        <div className="grid gap-3">
-          {data.items.map((p) => <ListingRow key={p.id} p={p} onChange={load} />)}
+        <div className="grid gap-3 lg:grid-cols-2">
+          {shown.map((p) => <ListingRow key={p.id} p={p} reload={load} />)}
         </div>
       )}
     </div>
@@ -165,7 +218,7 @@ function SellerDashboard() {
 export default function SellerPage() {
   return (
     <RequireAuth>
-      <SellerDashboard />
+      <Dashboard />
     </RequireAuth>
   );
 }
