@@ -99,9 +99,10 @@ Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onR
 |---|---|
 | Auth | `POST auth/otp/request`, `POST auth/otp/verify`, `POST auth/refresh`, `POST auth/logout`, `POST auth/logout-all` |
 | User | `GET/PATCH/DELETE users/me`, `POST users/me/seller-role` |
-| Buyer | `GET properties` (filters + distance search), `GET properties/:id`, `POST properties/:id/view`, `PUT/DELETE/GET saved`, `POST enquiries`, `GET enquiries/mine` |
+| Buyer | `GET properties` (filters incl. `verifiedOnly` + distance search), `GET properties/:id`, `POST properties/:id/view`, `PUT/DELETE/GET saved`, `POST enquiries`, `GET enquiries/mine` |
 | Seller | `POST properties`, `PATCH properties/:id`, `PATCH properties/:id/status` (pause / active / rented / sold), `DELETE properties/:id`, `GET properties/mine`, `GET properties/:id/stats`, `POST/DELETE properties/:id/images`, `PATCH properties/:id/images/order` |
 | Admin | `GET admin/dashboard`, `GET admin/properties?status=pending`, `POST admin/properties/:id/approve`, `POST admin/properties/:id/reject`, `GET/PATCH admin/users`, `GET/PATCH admin/enquiries` (support role bhi) |
+| Notifications | `GET notifications` (in-app list + unread count), `POST notifications/read-all`, `POST/DELETE notifications/devices` |
 | Meta | `GET meta/cities`, `GET meta/options`, `GET meta/support`, `GET health` |
 
 ### Main rules (backend inhe enforce karta hai)
@@ -123,6 +124,28 @@ npm run migration:run
 npm run migration:revert
 ```
 `synchronize` hamesha `false` hai, taaki production mein data kabhi apne aap delete na ho.
+
+---
+
+## Mobile app (Flutter): screens
+
+Design: "Midnight + Teal + Saffron" (design canvases: Login & Signup · Final, App Screens).
+Theme aur shared widgets: `mobile/lib/theme.dart`, `mobile/lib/widgets/ui.dart`.
+
+| Flow | Screens (file) |
+|---|---|
+| Login / signup | Welcome, Mobile number, OTP, Signup (`screens/auth_screens.dart`) |
+| Search | Home, Results, Filters sheet, Map (`screens/search_screens.dart`), Property detail (`screens/detail_screen.dart`) |
+| Account | Saved, My enquiries, Notifications, Profile, Edit profile, Set coaching, Help, Terms (`screens/account_screens.dart`) |
+| Seller | My listings, Add / edit property in 4 steps (`screens/seller_screens.dart`) |
+| Dialogs | Contact support, City, Location, Language, Log out, Delete account, Mark rented, Submitted (`dialogs/dialogs.dart`) |
+
+Notes:
+- Guests can browse; Saved / My listings / Profile ask for login first. New users see Signup once after OTP.
+- City, coaching/college location and language are saved on the phone (`state/prefs.dart`). Distance on cards and detail uses the saved coaching.
+- Map uses OpenStreetMap tiles (`flutter_map`). For a big launch, switch to a paid tile provider or Google Maps.
+- Fonts come from Google Fonts at runtime. To work fully offline, add the Inter and Space Grotesk files under `assets/fonts` and set `GoogleFonts.config.allowRuntimeFetching = false`.
+- Hindi: the choice is saved, but the screens are still English. Translations are a later step.
 
 ---
 

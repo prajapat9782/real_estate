@@ -4,7 +4,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { readFileSync } from 'fs';
 import { App, cert, initializeApp } from 'firebase-admin/app';
 import { getMessaging, Messaging } from 'firebase-admin/messaging';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
+import { paginated } from '../common/pagination';
+import { AppNotification } from './app-notification.entity';
 import { DevicePlatform } from '../common/enums';
 import { DeviceToken } from './device-token.entity';
 
@@ -29,7 +31,31 @@ export class NotificationsService implements OnModuleInit {
   constructor(
     private readonly config: ConfigService,
     @InjectRepository(DeviceToken) private readonly tokens: Repository<DeviceToken>,
+    @InjectRepository(AppNotification) private readonly inbox: Repository<AppNotification>,
   ) {}
+
+  async list(userId: string, page: number, limit: number) {
+    const [rows, total] = await this.inbox.findAndCount({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    const unread = await this.inbox.count({ where: { userId, readAt: IsNull() } });
+    return {
+      ...paginated(
+        rows.map((n) => ({ id: n.id, type: n.type, title: n.title, body: n.body, data: n.data, read: !!n.readAt, createdAt: n.createdAt })),
+        total,
+        page,
+        limit,
+      ),
+      unread,
+    };
+  }
+
+  async markAllRead(userId: string) {
+    await this.inbox.update({ userId, readAt: IsNull() }, { readAt: new Date() });
+  }
 
   onModuleInit() {
     const path = this.config.get<string>('FIREBASE_SERVICE_ACCOUNT_PATH');
@@ -53,9 +79,12 @@ export class NotificationsService implements OnModuleInit {
     await this.tokens.delete({ userId, token });
   }
 
-  /** Never throws: a failed push must not break the request that triggered it. */
+  /** Saves to the in-app list, then pushes. Never throws: a failed push must not break the request that triggered it. */
   async sendToUser(userId: string, msg: PushMessage): Promise<void> {
     try {
+      await this.inbox.save(
+        this.inbox.create({ userId, type: msg.data?.type ?? 'info', title: msg.title.slice(0, 120), body: msg.body.slice(0, 400), data: msg.data ?? {} }),
+      );
       const rows = await this.tokens.find({ where: { userId } });
       if (rows.length === 0) return;
 

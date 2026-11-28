@@ -81,6 +81,7 @@ export class PropertiesService {
     }
     if (q.foodIncluded !== undefined) qb.andWhere('p.foodIncluded = :food', { food: q.foodIncluded });
     if (q.noBrokerage) qb.andWhere('p.brokerage = 0');
+    if (q.verifiedOnly) qb.andWhere('owner.isSellerVerified = true');
     if (q.ownerOnly) qb.andWhere('p.postedAs <> :broker', { broker: Role.BROKER });
     if (q.availableBy) {
       qb.andWhere('(p.availableFrom IS NULL OR p.availableFrom <= :avail)', { avail: q.availableBy });

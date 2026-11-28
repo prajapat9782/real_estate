@@ -192,6 +192,9 @@ class SearchFilters {
   bool foodIncluded = false;
   bool noBrokerage = false;
   bool ownerOnly = false;
+  bool verifiedOnly = false;
+  /// Name shown for the distance centre, e.g. "your coaching" or "you".
+  String? nearLabel;
   double? lat;
   double? lng;
   double radiusKm = 5;
@@ -211,6 +214,8 @@ class SearchFilters {
     ..foodIncluded = foodIncluded
     ..noBrokerage = noBrokerage
     ..ownerOnly = ownerOnly
+    ..verifiedOnly = verifiedOnly
+    ..nearLabel = nearLabel
     ..lat = lat
     ..lng = lng
     ..radiusKm = radiusKm
@@ -225,6 +230,7 @@ class SearchFilters {
         foodIncluded,
         noBrokerage,
         ownerOnly,
+        verifiedOnly,
         lat != null,
       ].where((x) => x).length;
 
@@ -244,7 +250,83 @@ class SearchFilters {
         if (foodIncluded) 'foodIncluded': true,
         if (noBrokerage) 'noBrokerage': true,
         if (ownerOnly) 'ownerOnly': true,
+        if (verifiedOnly) 'verifiedOnly': true,
         if (lat != null && lng != null) ...{'lat': lat, 'lng': lng, 'radiusKm': radiusKm},
         'sort': (sort == 'distance' && lat == null) ? 'newest' : sort,
       };
+
+  /// Home's Rent / PG / Buy switch.
+  String get mode => listingType == 'sale' ? 'buy' : (categories.length == 2 && categories.containsAll({'pg', 'hostel'}) ? 'pg' : 'rent');
+
+  SearchFilters withMode(String m) {
+    final f = copy();
+    if (m == 'buy') {
+      f.listingType = 'sale';
+      f.categories = {};
+    } else if (m == 'pg') {
+      f.listingType = 'rent';
+      f.categories = {'pg', 'hostel'};
+    } else {
+      f.listingType = 'rent';
+      f.categories = {};
+    }
+    return f;
+  }
+}
+
+class Enquiry {
+  final String id;
+  final String status; // new | contacted | visit_scheduled | closed
+  final String channel;
+  final String? message;
+  final DateTime createdAt;
+  final String? propertyId;
+  final int? listingNo;
+  final String? propertyTitle;
+  final String? locality;
+
+  Enquiry.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        status = j['status'] as String,
+        channel = j['channel'] as String,
+        message = j['message'] as String?,
+        createdAt = DateTime.parse(j['createdAt'] as String),
+        propertyId = (j['property'] as Map?)?['id'] as String?,
+        listingNo = _int((j['property'] as Map?)?['listingNo']),
+        propertyTitle = (j['property'] as Map?)?['title'] as String?,
+        locality = (j['property'] as Map?)?['locality'] as String?;
+
+  /// 1 = asked, 2 = support called, 3 = visit fixed (or closed)
+  int get stage => switch (status) {
+        'contacted' => 2,
+        'visit_scheduled' || 'closed' => 3,
+        _ => 1,
+      };
+}
+
+class AppNotification {
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final Map<String, dynamic> data;
+  final bool read;
+  final DateTime createdAt;
+
+  AppNotification.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        type = j['type'] as String,
+        title = j['title'] as String,
+        body = j['body'] as String,
+        data = (j['data'] as Map?)?.cast<String, dynamic>() ?? const {},
+        read = j['read'] as bool? ?? false,
+        createdAt = DateTime.parse(j['createdAt'] as String);
+}
+
+class SupportInfo {
+  final String phone;
+  final String whatsapp;
+  SupportInfo.fromJson(Map<String, dynamic> j)
+      : phone = j['phone'] as String? ?? '',
+        whatsapp = j['whatsapp'] as String? ?? '';
 }

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { PaginationQuery } from '../common/pagination';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsEnum, IsString, MaxLength } from 'class-validator';
 import { type AuthUser, CurrentUser } from '../common/decorators';
@@ -39,5 +40,24 @@ export class NotificationsController {
   @HttpCode(204)
   async remove(@CurrentUser() user: AuthUser, @Body() dto: RemoveDeviceDto) {
     await this.notifications.removeDevice(user.id, dto.token);
+  }
+}
+
+@ApiTags('Notifications')
+@ApiBearerAuth()
+@Controller({ path: 'notifications', version: '1' })
+export class InboxController {
+  constructor(private readonly notifications: NotificationsService) {}
+
+  /** In-app notification list, newest first, with the unread count. */
+  @Get()
+  list(@CurrentUser() user: AuthUser, @Query() q: PaginationQuery) {
+    return this.notifications.list(user.id, q.page, q.limit);
+  }
+
+  @Post('read-all')
+  @HttpCode(204)
+  async readAll(@CurrentUser() user: AuthUser) {
+    await this.notifications.markAllRead(user.id);
   }
 }

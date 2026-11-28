@@ -146,6 +146,7 @@ export class SearchPropertiesDto extends PaginationQuery {
   @ApiPropertyOptional() @IsOptional() @Transform(queryBool) @IsBoolean() foodIncluded?: boolean;
   @ApiPropertyOptional() @IsOptional() @Transform(queryBool) @IsBoolean() noBrokerage?: boolean;
   @ApiPropertyOptional({ description: 'Only owner-posted (no broker) listings' }) @IsOptional() @Transform(queryBool) @IsBoolean() ownerOnly?: boolean;
+  @ApiPropertyOptional({ description: 'Only listings from sellers verified by the team' }) @IsOptional() @Transform(queryBool) @IsBoolean() verifiedOnly?: boolean;
   @ApiPropertyOptional({ description: 'Available on or before this date' }) @IsOptional() @IsDateString() availableBy?: string;
 
   @ApiPropertyOptional({ description: 'Centre for distance search (e.g. a coaching institute)' })

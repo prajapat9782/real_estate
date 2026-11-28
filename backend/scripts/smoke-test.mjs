@@ -154,6 +154,17 @@ assert.equal(again.status, 'pending');
 await api('POST', `/admin/properties/${created.id}/approve`, { token: admin, expect: 201 });
 step('admin queue → reject → seller edits → back to pending → approve');
 
+const inbox = await api('GET', '/notifications', { token: seller });
+assert.ok(inbox.items.some((n) => n.type === 'listing_rejected') && inbox.items.some((n) => n.type === 'listing_approved'));
+assert.ok(inbox.unread >= 2);
+await api('POST', '/notifications/read-all', { token: seller, expect: 204 });
+assert.equal((await api('GET', '/notifications', { token: seller })).unread, 0);
+step('in-app notifications saved for reject + approve; mark all read');
+
+const verified = await api('GET', '/properties?verifiedOnly=true');
+assert.ok(verified.total > 0 && verified.items.every((p) => p.sellerVerified));
+step('verified-only filter');
+
 // ---------- Seller analytics + status ----------
 await api('GET', `/properties/${created.id}`); // reading the detail alone does not count
 await api('POST', `/properties/${created.id}/view`, { expect: 204 }); // anonymous view

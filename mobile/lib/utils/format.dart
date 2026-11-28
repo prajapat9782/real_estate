@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 
 import '../models.dart';
@@ -69,3 +71,46 @@ List<String> shortSpecs(Property p) => [
       if (p.foodIncluded) 'Food included',
       if (p.areaSqft != null) '${p.areaSqft} sq ft',
     ];
+
+/// "/bed", "/month" or "" (sale) for compact price labels.
+String shortSuffix(String unit) => switch (unit) {
+      'per_month' => '/month',
+      'per_bed_month' => '/bed',
+      _ => '',
+    };
+
+/// 1.2 km / 800 m
+String formatKm(double km) => km < 1 ? '${(km * 1000).round()} m' : '${km.toStringAsFixed(1)} km';
+
+String timeAgo(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'Just now';
+  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inHours < 24) return '${d.inHours} hr ago';
+  if (d.inDays == 1) return 'Yesterday';
+  if (d.inDays < 7) return '${d.inDays} days ago';
+  return DateFormat('d MMM').format(t);
+}
+
+String initials(String? name, String phone) {
+  final n = (name ?? '').trim();
+  if (n.isEmpty) return phone.substring(phone.length - 2);
+  final parts = n.split(RegExp(r'\s+'));
+  return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+}
+
+/// Straight-line distance in km between two points (haversine).
+double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLng = rad(lng2 - lng1);
+  final a = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+  return 2 * 6371 * math.asin(math.sqrt(a));
+}
+
+/// +919876543210 → +91 98765 43210
+String prettyPhone(String phone) {
+  final d = phone.replaceAll(RegExp(r'\D'), '');
+  final local = d.length > 10 ? d.substring(d.length - 10) : d;
+  return local.length == 10 ? '+91 ${local.substring(0, 5)} ${local.substring(5)}' : phone;
+}

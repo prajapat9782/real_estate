@@ -27,9 +27,10 @@ class PushService {
 
   Future<void> init() async {
     try {
-      await Firebase.initializeApp();
+      // Never block app start on Firebase (no config yet, slow network, etc.).
+      await Firebase.initializeApp().timeout(const Duration(seconds: 5));
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
+      await messaging.requestPermission().timeout(const Duration(seconds: 10));
       _enabled = true;
 
       // Fires on first registration and whenever the FID changes.
