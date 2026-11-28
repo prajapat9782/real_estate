@@ -1,0 +1,33 @@
+# Secrets: never commit real env files or Firebase keys
+.env
+.env.local
+.env.*.local
+**/firebase-service-account*.json
+**/google-services.json
+**/GoogleService-Info.plist
+!.env.example
+
+# Backend
+backend/node_modules/
+backend/dist/
+backend/uploads/
+backend/coverage/
+
+# Web
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+
+# Mobile (Flutter)
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/ios/Pods/
+mobile/ios/.symlinks/
+mobile/android/.gradle/
+mobile/android/local.properties
+
+.DS_Store

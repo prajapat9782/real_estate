@@ -1,0 +1,135 @@
+# RoomSetu: Property app (students aur shift hone waalon ke liye)
+
+> "RoomSetu" sirf placeholder naam hai. Final naam badalne ke liye: web mein `NEXT_PUBLIC_APP_NAME`, mobile mein `--dart-define=APP_NAME=...`, aur Android/iOS ka display name.
+
+| Folder | Kya hai | Tech |
+|---|---|---|
+| `backend/` | REST API (`/api/v1/...`) + Swagger docs | NestJS 11, TypeORM, PostgreSQL 16 + PostGIS |
+| `web/` | Website (buyer + seller) aur Admin panel (`/admin`) | Next.js 15, Tailwind 4 |
+| `mobile/` | Android + iOS app (buyer + seller) | Flutter |
+
+---
+
+## 1. Local pe chalana
+
+### Zaroori software
+- Node.js 22+
+- Docker Desktop (database ke liye), ya PostgreSQL 16 + PostGIS khud install karein
+- Flutter SDK (mobile ke liye), Xcode (iOS), Android Studio (Android)
+
+### Step 1: Database
+```bash
+docker compose up -d db
+```
+
+### Step 2: Backend
+```bash
+cd backend
+cp .env.example .env          # JWT_ACCESS_SECRET mein ek lamba random string daalein
+npm install
+npm run migration:run         # tables banata hai
+npm run seed                  # admin + sample listings (Kota, Jaipur, Sikar, Ajmer, Delhi)
+npm run start:dev
+```
+- API: http://localhost:3000/api/v1
+- Swagger: http://localhost:3000/docs (production mein band rehta hai)
+- Poore flow ka test (server chalte hue): `node scripts/smoke-test.mjs`
+
+### Step 3: Website + Admin panel
+```bash
+cd web
+cp .env.example .env.local
+npm install
+npm run dev                   # http://localhost:3001
+```
+
+### Step 4: Mobile app
+```bash
+cd mobile
+flutter pub get
+flutter run                                   # Android emulator / iOS simulator
+flutter run --dart-define=API_URL=http://192.168.1.10:3000/api/v1   # asli phone: apne computer ka LAN IP
+```
+
+### Test logins (local, `OTP_BYPASS=true`, OTP hamesha `123456`)
+| Number | Role |
+|---|---|
+| 9999999999 | Admin (`ADMIN_PHONE` in `.env`) |
+| 9000000001 | Support team |
+| 9000000002 | Owner (verified) |
+| 9000000003 | PG / Hostel owner (verified) |
+| 9000000004 | Broker |
+| 9000000005 | Buyer |
+
+---
+
+## 2. Local vs Live: kya badalna hai
+
+Sab kuch `.env` se control hota hai. Code mein koi address hardcoded nahi hai.
+
+| Cheez | Local | Live |
+|---|---|---|
+| OTP | `OTP_BYPASS=true`, `SMS_PROVIDER=console` | `OTP_BYPASS=false`, `SMS_PROVIDER=msg91` + `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` (DLT approved template, `##OTP##` ke saath) |
+| Images | `STORAGE_DRIVER=local` | Wahi rakh sakte hain (server pe disk), ya `STORAGE_DRIVER=s3` + `S3_*` (AWS S3 / Cloudflare R2 / DO Spaces) |
+| Image URL | `STORAGE_PUBLIC_BASE_URL=http://localhost:3000/uploads` | `https://cdn.aapkadomain.in` ya `https://api.aapkadomain.in/uploads` |
+| Web → API | `NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1` | `https://api.aapkadomain.in/api/v1` |
+| Mobile → API | default (10.0.2.2 / localhost) | `flutter build apk --dart-define=API_URL=https://api.aapkadomain.in/api/v1` |
+| Push | `FIREBASE_SERVICE_ACCOUNT_PATH` khaali: notifications sirf log hoti hain | Firebase service account JSON ka path |
+
+**Safety:** `NODE_ENV=production` mein agar `OTP_BYPASS=true` ya `SMS_PROVIDER=console` hai to server start hi nahi hoga.
+
+**Images ko local se S3 pe shift karna:** database mein sirf key save hoti hai (jaise `properties/<id>/<file>.webp`), poora URL nahi. Isliye `uploads/` folder ko bucket mein same path pe copy karein aur `.env` mein `STORAGE_DRIVER` aur `STORAGE_PUBLIC_BASE_URL` badal dein. Database mein kuch badalna nahi padega.
+
+---
+
+## 3. Firebase push notifications setup
+
+1. Firebase console mein project banayein, aur Android + iOS apps add karein.
+2. Mobile: `dart pub global activate flutterfire_cli`, phir `mobile/` folder mein `flutterfire configure` chalayein. Ye `google-services.json` aur `GoogleService-Info.plist` add karta hai, jo git mein nahi jaate.
+3. iOS: Apple Developer account se APNs key banayein aur use Firebase mein upload karein.
+4. Backend: Firebase → Project settings → Service accounts → "Generate new private key". JSON file server pe rakhein (git mein nahi), aur uska path `FIREBASE_SERVICE_ACCOUNT_PATH` mein daalein.
+
+Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se notification bhejta hai. Abhi do notifications hain: listing approve hone par aur reject hone par.
+
+---
+
+## 4. API ka overview (`/api/v1`)
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST auth/otp/request`, `POST auth/otp/verify`, `POST auth/refresh`, `POST auth/logout`, `POST auth/logout-all` |
+| User | `GET/PATCH/DELETE users/me`, `POST users/me/seller-role` |
+| Buyer | `GET properties` (filters + distance search), `GET properties/:id`, `POST properties/:id/view`, `PUT/DELETE/GET saved`, `POST enquiries`, `GET enquiries/mine` |
+| Seller | `POST properties`, `PATCH properties/:id`, `PATCH properties/:id/status` (pause / active / rented / sold), `DELETE properties/:id`, `GET properties/mine`, `GET properties/:id/stats`, `POST/DELETE properties/:id/images`, `PATCH properties/:id/images/order` |
+| Admin | `GET admin/dashboard`, `GET admin/properties?status=pending`, `POST admin/properties/:id/approve`, `POST admin/properties/:id/reject`, `GET/PATCH admin/users`, `GET/PATCH admin/enquiries` (support role bhi) |
+| Meta | `GET meta/cities`, `GET meta/options`, `GET meta/support`, `GET health` |
+
+### Main rules (backend inhe enforce karta hai)
+- Har nayi listing **pending** rehti hai; admin approve kare tabhi buyers ko dikhti hai.
+- Live listing mein **price, deposit, availability** badalne se wo live hi rehti hai. Title, photos ya location badalne par wo dobara review mein jaati hai.
+- Seller ka phone number buyers ko kabhi nahi dikhta. Saari calls aur WhatsApp **support team** ko jaati hain, aur har enquiry admin panel mein record hoti hai.
+- Views ek viewer ke liye din mein ek baar gine jaate hain (India ki date se). Owner aur admin ke views count nahi hote.
+- Photos: server pe resize hoti hain (max 1600px, webp mein) aur thumbnail banta hai. **EXIF/GPS data hata diya jaata hai.** Ek listing pe max 15 photos.
+- Refresh token har baar rotate hota hai. Agar purana token dobara use hua to user ke saare sessions band ho jaate hain.
+- OTP: 5 minute mein expire, 5 galat try ke baad block, resend 60 second baad. Ek IP se ek minute mein 5 OTP requests.
+
+---
+
+## 5. Database migrations
+```bash
+cd backend
+npm run migration:generate -- src/database/migrations/AddSomething   # entity badalne ke baad
+npm run migration:run
+npm run migration:revert
+```
+`synchronize` hamesha `false` hai, taaki production mein data kabhi apne aap delete na ho.
+
+---
+
+## 6. Abhi kya baaki hai (agle steps)
+- MSG91 account aur DLT template (live OTP ke liye)
+- Firebase project aur `flutterfire configure`
+- Privacy Policy aur Terms pages (Play Store / App Store ke liye zaroori)
+- Broker / builder ke ID documents ka private upload (abhi admin sirf "verified" mark kar sakta hai)
+- Saved search alerts, in-app chat, visit booking, reviews (Phase 2)
+- Purani listings ka auto-expire (jaise 60 din baad seller se confirm karwana ki property abhi available hai)

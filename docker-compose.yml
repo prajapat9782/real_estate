@@ -1,0 +1,39 @@
+# Local services. Start:  docker compose up -d
+#  - db:  PostgreSQL 16 + PostGIS (needed for "near me" / distance search)
+# The backend itself runs with `npm run start:dev` on your machine (faster reloads).
+# To also run the backend in Docker:  docker compose --profile api up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: property_app
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d property_app"]
+      interval: 5s
+      retries: 10
+
+  api:
+    profiles: ["api"]
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DB_HOST: db
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "3000:3000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  uploads:
