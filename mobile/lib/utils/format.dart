@@ -123,3 +123,56 @@ String prettyPhone(String phone) {
   final local = d.length > 10 ? d.substring(d.length - 10) : d;
   return local.length == 10 ? '+91 ${local.substring(0, 5)} ${local.substring(5)}' : phone;
 }
+
+/// Owner's requirements: documents to bring (docs) and house rules (rules).
+const requirementList = [
+  ('id_proof', 'ID proof (Aadhaar)', 'docs'),
+  ('college_id', 'College / coaching ID', 'docs'),
+  ('police_verification', 'Police verification', 'docs'),
+  ('local_guardian', 'Local guardian details', 'docs'),
+  ('parents_visit', 'Parents must visit once', 'docs'),
+  ('rent_agreement', 'Rent agreement', 'docs'),
+  ('passport_photos', 'Passport size photos', 'docs'),
+  ('advance_rent', 'Advance rent', 'docs'),
+  ('veg_only', 'Veg food only', 'rules'),
+  ('no_smoking', 'No smoking', 'rules'),
+  ('no_alcohol', 'No alcohol', 'rules'),
+  ('no_night_visitors', 'No visitors at night', 'rules'),
+  ('students_only', 'Students only', 'rules'),
+  ('working_only', 'Working people only', 'rules'),
+  ('family_only', 'Family only', 'rules'),
+];
+String requirementLabel(String id) => (requirementList.where((r) => r.$1 == id).firstOrNull?.$2 ?? id).tr;
+
+/// Chips for "what we understood from your search".
+List<String> understoodChips(Map<String, dynamic>? u) {
+  if (u == null) return const [];
+  List<String> list(String k) => (u[k] as List? ?? const []).map((e) => e.toString()).toList();
+  return [
+    if (u['listingType'] != null) (u['listingType'] == 'rent' ? 'Rent' : 'Buy').tr,
+    ...list('categories').map((c) => categoryLabel[c] ?? c),
+    ...list('bhk').map((b) => '$b BHK'),
+    if (u['gender'] != null) (u['gender'] == 'male' ? 'Boys' : 'Girls').tr,
+    if (u['city'] != null) cityName(u['city'] as String),
+    if (u['maxPrice'] != null) 'Up to {price}'.trf({'price': formatPrice((u['maxPrice'] as num).toInt())}),
+    if (u['minPrice'] != null) 'From {price}'.trf({'price': formatPrice((u['minPrice'] as num).toInt())}),
+    if (u['foodIncluded'] == true) 'Food included'.tr,
+    ...list('amenities').map((a) => amenityLabel[a] ?? a),
+    if (u['noBrokerage'] == true) 'No brokerage'.tr,
+    if (u['ownerOnly'] == true) 'Direct owner'.tr,
+    if (u['verifiedOnly'] == true) 'Verified'.tr,
+    if (u['sort'] == 'price_asc') 'Cheapest first'.tr,
+    ...list('words').map((w) => '“$w”'),
+  ];
+}
+
+/// Shown above results when the exact search found nothing.
+String relaxedNote(String code) => switch (code) {
+      'some_words' => 'No exact match. Showing places that match some of your words.',
+      'without_words' => 'No exact match for your words. Showing places with your filters.',
+      'wider_area' => 'Nothing that close. Showing places a little further away.',
+      'higher_budget' => 'Nothing in your budget yet. Showing the closest prices.',
+      'other_types' => 'No exact match. Showing other types of places nearby.',
+      'any_in_city' => 'No exact match. Showing what is available in this city.',
+      _ => 'No exact match. Showing similar places with fewer filters.',
+    }.tr;

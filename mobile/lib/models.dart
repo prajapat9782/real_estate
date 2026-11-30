@@ -63,6 +63,9 @@ class Property {
   final String? gateClosingTime;
   final int? lockInMonths;
   final int? noticePeriodDays;
+  final List<String> tags;
+  final List<String> requirements;
+  final String? requirementsNote;
   final String postedAs;
   final bool sellerVerified;
   final List<PropertyImage> images;
@@ -108,6 +111,9 @@ class Property {
         gateClosingTime = j['gateClosingTime'] as String?,
         lockInMonths = _int(j['lockInMonths']),
         noticePeriodDays = _int(j['noticePeriodDays']),
+        tags = _strings(j['tags']),
+        requirements = _strings(j['requirements']),
+        requirementsNote = j['requirementsNote'] as String?,
         postedAs = j['postedAs'] as String,
         sellerVerified = j['sellerVerified'] as bool? ?? false,
         images = (j['images'] as List? ?? const [])
@@ -255,6 +261,27 @@ class SearchFilters {
         'sort': (sort == 'distance' && lat == null) ? 'newest' : sort,
       };
 
+  /// Params for a saved search alert (same names as the website URL).
+  Map<String, String> toAlertParams() => {
+        for (final e in toQuery(1).entries)
+          if (!['page', 'limit', 'sort'].contains(e.key)) e.key: '${e.value}',
+        'near': ?nearLabel,
+      };
+
+  static SearchFilters fromParams(Map<String, String> p) => SearchFilters()
+    ..listingType = p['listingType'] ?? 'rent'
+    ..city = p['city']
+    ..q = p['q']
+    ..categories = (p['categories'] ?? '').split(',').where((x) => x.isNotEmpty).toSet()
+    ..maxPrice = int.tryParse(p['maxPrice'] ?? '')
+    ..gender = p['gender']
+    ..foodIncluded = p['foodIncluded'] == 'true'
+    ..noBrokerage = p['noBrokerage'] == 'true'
+    ..lat = double.tryParse(p['lat'] ?? '')
+    ..lng = double.tryParse(p['lng'] ?? '')
+    ..radiusKm = double.tryParse(p['radiusKm'] ?? '') ?? 5
+    ..nearLabel = p['near'];
+
   /// Home's Rent / PG / Buy switch.
   String get mode => listingType == 'sale' ? 'buy' : (categories.length == 2 && categories.containsAll({'pg', 'hostel'}) ? 'pg' : 'rent');
 
@@ -329,4 +356,28 @@ class SupportInfo {
   SupportInfo.fromJson(Map<String, dynamic> j)
       : phone = j['phone'] as String? ?? '',
         whatsapp = j['whatsapp'] as String? ?? '';
+}
+
+/// Search box autocomplete row.
+class Suggestion {
+  final String text;
+  final String kind; // locality | landmark | popular | tag
+  Suggestion.fromJson(Map<String, dynamic> j)
+      : text = j['text'] as String,
+        kind = j['kind'] as String;
+}
+
+/// "Tell me when a place like this is listed."
+class SearchAlert {
+  final String id;
+  final String label;
+  final Map<String, String> params;
+  final DateTime createdAt;
+  final DateTime? lastNotifiedAt;
+  SearchAlert.fromJson(Map<String, dynamic> j)
+      : id = j['id'] as String,
+        label = j['label'] as String,
+        params = (j['params'] as Map).map((k, v) => MapEntry(k.toString(), v.toString())),
+        createdAt = DateTime.parse(j['createdAt'] as String),
+        lastNotifiedAt = j['lastNotifiedAt'] == null ? null : DateTime.parse(j['lastNotifiedAt'] as String);
 }

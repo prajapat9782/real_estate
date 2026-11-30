@@ -245,6 +245,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
   final List<Property> _items = [];
   int _page = 1;
   int _total = 0;
+  Map<String, dynamic>? _understood;
+  String? _relaxed;
   bool _loading = false;
   bool _hasMore = true;
   String? _error;
@@ -279,8 +281,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
       _error = null;
     });
     try {
-      final res = Paginated.fromJson(await context.read<ApiClient>().get<Map<String, dynamic>>('/properties', query: _f.toQuery(_page)), Property.fromJson);
+      final json = await context.read<ApiClient>().get<Map<String, dynamic>>('/properties', query: _f.toQuery(_page));
+      final res = Paginated.fromJson(json, Property.fromJson);
       setState(() {
+        if (_page == 1) {
+          _understood = json['understood'] as Map<String, dynamic>?;
+          _relaxed = json['relaxed'] as String?;
+        }
         _items.addAll(res.items);
         _total = res.total;
         _hasMore = res.page < res.totalPages;
@@ -291,6 +298,12 @@ class _ResultsScreenState extends State<ResultsScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  String _alertLabel() {
+    final q = _f.q?.trim() ?? '';
+    if (q.isNotEmpty) return q;
+    return [if (_f.city != null) cityName(_f.city!), ...understoodChips(_understood), ..._activeChips().map((c) => c.$1)].join(' · ');
   }
 
   void _apply(SearchFilters f) {
@@ -354,10 +367,15 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   const BackArrow(),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: TextField(
+                    child: SuggestField(
                       controller: _q,
+                      city: _f.city,
+                      onSearch: (v) => _apply(_f.copy()..q = v.trim()),
+                      builder: (ctx, controller, focus, submit) => TextField(
+                      controller: controller,
+                      focusNode: focus,
                       textInputAction: TextInputAction.search,
-                      onSubmitted: (v) => _apply(_f.copy()..q = v.trim()),
+                      onSubmitted: (_) => submit(),
                       style: AppText.body(15, weight: FontWeight.w500),
                       decoration: InputDecoration(
                         hintText: '${cityName(_f.city ?? '')} · ${'locality or landmark'.tr}'.replaceFirst(RegExp(r'^ · '), ''),
@@ -368,6 +386,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
+                    ),
                     ),
                   ),
                 ]),
@@ -423,12 +442,54 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       ]),
                     ),
                   ),
+                  if (understoodChips(_understood).isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      sliver: SliverToBoxAdapter(
+                        child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          const Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.teal),
+                          Text('Searching for'.tr, style: AppText.body(12, color: AppColors.grey)),
+                          for (final c in understoodChips(_understood)) Pill(c, size: 12),
+                        ]),
+                      ),
+                    ),
+                  if (_relaxed != null && _items.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      sliver: SliverToBoxAdapter(
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(color: AppColors.saffronSoft, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.saffronLine)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const Icon(Icons.info_outline_rounded, size: 19, color: AppColors.saffronText),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(relaxedNote(_relaxed!), style: AppText.body(13, color: AppColors.saffronDeep, height: 1.4))),
+                            ]),
+                            const SizedBox(height: 10),
+                            AlertButton(filters: _f, label: _alertLabel()),
+                          ]),
+                        ),
+                      ),
+                    ),
                   if (_items.isEmpty && !_loading)
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: _error != null
                           ? StateView(message: _error!, icon: Icons.wifi_off_rounded, onRetry: _reload)
-                          : StateView(message: 'No places match. Try fewer filters or another locality.'.tr, icon: Icons.search_off_rounded, onRetry: () => _apply(baseFilters(context)), retryLabel: 'Clear filters'),
+                          : Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                const Center(child: IconBadge(Icons.search_off_rounded, solid: AppColors.fill, tint: AppColors.ground, ring: Colors.white, iconColor: AppColors.grey, size: 76)),
+                                const SizedBox(height: 18),
+                                Text('Nothing listed here yet. Turn on an alert and we will tell you as soon as a matching place is added.'.tr,
+                                    textAlign: TextAlign.center, style: AppText.body(15, color: AppColors.grey, height: 1.5)),
+                                const SizedBox(height: 18),
+                                AlertButton(filters: _f, label: _alertLabel(), strong: true),
+                                const SizedBox(height: 8),
+                                QuietButton('Clear filters', onPressed: () => _apply(baseFilters(context))),
+                              ]),
+                            ),
                     ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
@@ -509,7 +570,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
 
   Future<void> _countNow() async {
     try {
-      final res = await context.read<ApiClient>().get<Map<String, dynamic>>('/properties', query: f.toQuery(1)..['limit'] = 1);
+      final res = await context.read<ApiClient>().get<Map<String, dynamic>>('/properties', query: f.toQuery(1)..['limit'] = 1..['exact'] = true);
       if (mounted) setState(() => _count = (res['total'] as num).toInt());
     } catch (_) {}
   }
@@ -840,5 +901,140 @@ class _MapScreenState extends State<MapScreen> {
         ),
       ]),
     );
+  }
+}
+
+
+// ================================================================ search helpers
+
+/// Text field with suggestions as you type: areas, coaching / colleges, tags and searches that worked for others.
+class SuggestField extends StatefulWidget {
+  final TextEditingController controller;
+  final String? city;
+  final void Function(String) onSearch;
+  final Widget Function(BuildContext, TextEditingController, FocusNode, VoidCallback submit) builder;
+  const SuggestField({super.key, required this.controller, required this.city, required this.onSearch, required this.builder});
+
+  @override
+  State<SuggestField> createState() => _SuggestFieldState();
+}
+
+class _SuggestFieldState extends State<SuggestField> {
+  final _focus = FocusNode();
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  Future<List<Suggestion>> _fetch(String text) {
+    final done = Completer<List<Suggestion>>();
+    _debounce?.cancel();
+    if (text.trim().length < 2) return Future.value(const []);
+    _debounce = Timer(const Duration(milliseconds: 200), () async {
+      try {
+        final list = await context.read<ApiClient>().get<List<dynamic>>('/search/suggest', query: {'q': text.trim(), if (widget.city != null) 'city': widget.city});
+        done.complete(list.map((e) => Suggestion.fromJson(e as Map<String, dynamic>)).toList());
+      } catch (_) {
+        done.complete(const []);
+      }
+    });
+    return done.future;
+  }
+
+  @override
+  Widget build(BuildContext context) => RawAutocomplete<Suggestion>(
+        textEditingController: widget.controller,
+        focusNode: _focus,
+        displayStringForOption: (s) => s.text,
+        optionsBuilder: (v) => _fetch(v.text),
+        onSelected: (s) => widget.onSearch(s.text),
+        fieldViewBuilder: (ctx, controller, focus, _) => widget.builder(ctx, controller, focus, () => widget.onSearch(controller.text)),
+        optionsViewBuilder: (ctx, onSelected, options) => Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Material(
+              color: Colors.white,
+              elevation: 8,
+              shadowColor: const Color(0x22111827),
+              borderRadius: BorderRadius.circular(16),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320, maxWidth: 520),
+                child: ListView(padding: const EdgeInsets.symmetric(vertical: 6), shrinkWrap: true, children: [
+                  for (final s in options)
+                    InkWell(
+                      onTap: () => onSelected(s),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        child: Row(children: [
+                          Icon(switch (s.kind) { 'locality' => Icons.place_outlined, 'landmark' => Icons.school_outlined, 'tag' => Icons.sell_outlined, _ => Icons.trending_up_rounded }, size: 18, color: AppColors.teal),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(s.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(14, weight: FontWeight.w500))),
+                          Text(switch (s.kind) { 'locality' => 'Area', 'landmark' => 'Landmark', 'tag' => 'Tag', _ => 'Popular' }.tr, style: AppText.body(12, color: AppColors.grey)),
+                        ]),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// "Tell me when available": saves the search as an alert (asks to log in first).
+class AlertButton extends StatefulWidget {
+  final SearchFilters filters;
+  final String label;
+  final bool strong;
+  const AlertButton({super.key, required this.filters, required this.label, this.strong = false});
+
+  @override
+  State<AlertButton> createState() => _AlertButtonState();
+}
+
+class _AlertButtonState extends State<AlertButton> {
+  bool _busy = false;
+  bool _done = false;
+
+  Future<void> _save() async {
+    if (!context.read<AuthState>().loggedIn) {
+      context.push('/login?next=/results');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await context.read<ApiClient>().post('/search/alerts', {
+        'label': widget.label.isEmpty ? 'My search'.tr : (widget.label.length > 120 ? widget.label.substring(0, 120) : widget.label),
+        'params': widget.filters.toAlertParams(),
+      });
+      if (mounted) setState(() => _done = true);
+    } on ApiException catch (e) {
+      if (mounted) showToast(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: AppColors.tealTint, borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [
+          const Icon(Icons.notifications_active_rounded, size: 18, color: AppColors.tealDark),
+          const SizedBox(width: 10),
+          Expanded(child: Text("Alert on. We'll notify you when a matching place is listed.".tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.tealDark))),
+        ]),
+      );
+    }
+    return widget.strong
+        ? PrimaryButton('Tell me when available', icon: Icons.notifications_none_rounded, busy: _busy, onPressed: _save)
+        : SecondaryButton('Tell me when available', icon: Icons.notifications_none_rounded, onPressed: _busy ? null : _save, height: 44);
   }
 }

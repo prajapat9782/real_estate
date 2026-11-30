@@ -129,6 +129,94 @@ class _GoneRow extends StatelessWidget {
 
 // ================================================================ 13 · My enquiries
 
+/// Saved searches: we notify the user when a matching place is listed.
+class AlertsScreen extends StatefulWidget {
+  const AlertsScreen({super.key});
+  @override
+  State<AlertsScreen> createState() => _AlertsScreenState();
+}
+
+class _AlertsScreenState extends State<AlertsScreen> {
+  List<SearchAlert>? _items;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final list = await context.read<ApiClient>().get<List<dynamic>>('/search/alerts');
+      setState(() => _items = list.map((e) => SearchAlert.fromJson(e as Map<String, dynamic>)).toList());
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _remove(SearchAlert a) async {
+    setState(() => _items?.remove(a));
+    try {
+      await context.read<ApiClient>().delete('/search/alerts/${a.id}');
+    } on ApiException catch (e) {
+      if (mounted) showToast(context, e.message);
+      _load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: RefreshIndicator(
+            color: AppColors.teal,
+            onRefresh: _load,
+            child: ListView(padding: const EdgeInsets.fromLTRB(8, 8, 16, 24), children: [
+              const BackArrow(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 0, 18),
+                child: ScreenTitle('My alerts', subtitle: 'We tell you as soon as a place matching these searches is listed.'.tr),
+              ),
+              if (_error != null)
+                StateView(message: _error!, onRetry: _load)
+              else if (_items == null)
+                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AppColors.teal)))
+              else if (_items!.isEmpty)
+                StateView(message: 'No alerts yet. When a search finds nothing, tap "Tell me when available".'.tr, icon: Icons.notifications_active_outlined, onRetry: () => context.go('/'), retryLabel: 'Find places')
+              else
+                for (final a in _items!)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, bottom: 10),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
+                      child: Row(children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(color: AppColors.tealTint, borderRadius: BorderRadius.circular(12)),
+                          child: const Icon(Icons.notifications_active_outlined, color: AppColors.teal, size: 21),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body(15, weight: FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(a.lastNotifiedAt != null ? 'Last match {when}'.trf({'when': timeAgo(a.lastNotifiedAt!)}) : 'No match yet'.tr,
+                                style: AppText.body(12, color: AppColors.grey)),
+                          ]),
+                        ),
+                        CircleIconButton(Icons.search_rounded, tooltip: 'Open search', onPressed: () => context.push('/results', extra: SearchFilters.fromParams(a.params))),
+                        CircleIconButton(Icons.delete_outline_rounded, tooltip: 'Delete alert', iconColor: AppColors.red, onPressed: () => _remove(a)),
+                      ]),
+                    ),
+                  ),
+            ]),
+          ),
+        ),
+      );
+}
+
 class EnquiriesScreen extends StatefulWidget {
   const EnquiriesScreen({super.key});
   @override
@@ -319,6 +407,7 @@ class _NotificationTile extends StatelessWidget {
     final (icon, bg, fg) = switch (n.type) {
       'listing_approved' => (Icons.check_rounded, AppColors.tealTint, AppColors.teal),
       'listing_rejected' => (Icons.edit_note_rounded, AppColors.saffronTint, AppColors.saffronText),
+      'search_alert' => (Icons.notifications_active_rounded, AppColors.saffron, AppColors.midnight),
       _ => (Icons.notifications_none_rounded, AppColors.fill, AppColors.midnight),
     };
     return Padding(
@@ -395,6 +484,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 22),
           const SectionLabel('Activity'),
           _MenuRow(icon: Icons.chat_bubble_outline_rounded, label: 'My enquiries'.tr, onTap: () => context.push('/enquiries')),
+          _MenuRow(icon: Icons.notifications_active_outlined, label: 'My alerts'.tr, onTap: () => context.push('/alerts')),
           _MenuRow(icon: Icons.notifications_none_rounded, label: 'Notifications'.tr, value: unread > 0 ? '{n} new'.trf({'n': unread}) : null, onTap: () => context.push('/notifications')),
           if (!user.isSeller) _MenuRow(icon: Icons.add_home_outlined, label: 'List your property'.tr, onTap: () => context.go('/seller')),
           const SizedBox(height: 22),

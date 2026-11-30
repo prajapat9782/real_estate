@@ -66,6 +66,7 @@ GoRouter buildRouter(AuthState auth, PrefsState prefs) {
         builder: (_, s) => AddPropertyFlow(propertyId: s.pathParameters['id'], startStep: int.tryParse(s.uri.queryParameters['step'] ?? '') ?? 0),
       ),
       GoRoute(path: '/enquiries', builder: (_, _) => const EnquiriesScreen()),
+      GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(path: '/coaching', builder: (_, _) => const SetCoachingScreen()),

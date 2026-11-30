@@ -44,6 +44,13 @@ npm run dev                   # http://localhost:3001
 ```
 Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: home, search + filters, property detail, login/signup, saved, profile, enquiries, notifications, help, coaching, My listings aur 4-step "Add property" wizard. Phone par niche 4 tabs aate hain, desktop par upar nav. Shared UI pieces `web/src/components/ui.tsx` aur dialogs `web/src/components/dialogs.tsx` mein hain.
 
+### Smart search, tags aur owner ki shartein
+- Search box Hinglish/Hindi samajhta hai ("ladko ka pg talwandi 8k tak", "पीजी कोटा"), BHK aur budget nikaal leta hai, aur spelling galti par bhi match karta hai (PostgreSQL `pg_trgm`).
+- Shabdon ka matlab `search_keywords` table mein hai. Admin panel → Search se naye shabd jodo; turant (~5 min) lagu hote hain.
+- Exact result na mile to search dheere-dheere dheela hota hai (response mein `relaxed`), aur buyer "Mujhe batana" alert laga sakta hai. Listing approve hote hi match wale alerts ko notification jaati hai.
+- Admin → Search: kaunsi searches khaali gayi (yahan listing ki demand hai) aur top searches.
+- Listing par seller **tags** (max 10) aur **owner ki shartein** (documents, ghar ke niyam, note) jod sakta hai; ye property page par dikhte hain aur search mein bhi aate hain.
+
 ### Hindi / English
 English text hi translation ki key hai. Hindi yahan hai: website `web/src/lib/i18n/hi.json`, app `mobile/assets/i18n/hi.json`. Naya text jodte waqt web par `t('...')` aur app mein `'...'.tr` lagao, phir dono JSON mein Hindi line jodo (line na ho to English dikhega, kuch khaali nahi). Admin panel jaan-boojh kar sirf English mein hai.
 

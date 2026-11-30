@@ -389,6 +389,13 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
   bool _negotiable = false;
   String? _furnishing = 'semi';
   final Set<String> _amenities = {};
+  // seller's words
+  final List<String> _tags = [];
+  final _tagInput = TextEditingController();
+  List<String> _tagIdeas = const [];
+  String? _tagIdeasCity;
+  final Set<String> _requirements = {};
+  final _reqNote = TextEditingController();
 
   bool get _isPg => _category == 'pg' || _category == 'hostel';
   bool get _isRent => _listingType == 'rent';
@@ -403,7 +410,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
 
   @override
   void dispose() {
-    for (final c in [_title, _description, _locality, _address, _price, _deposit, _brokerage]) {
+    for (final c in [_title, _description, _locality, _address, _price, _deposit, _brokerage, _tagInput, _reqNote]) {
       c.dispose();
     }
     super.dispose();
@@ -433,6 +440,9 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
         _negotiable = p.priceNegotiable;
         _furnishing = p.furnishing;
         _amenities.addAll(p.amenities);
+        _tags.addAll(p.tags);
+        _requirements.addAll(p.requirements);
+        _reqNote.text = p.requirementsNote ?? '';
       } on ApiException catch (e) {
         if (mounted) showToast(context, e.message);
       }
@@ -520,6 +530,9 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
       'priceNegotiable': _negotiable,
       if (_furnishing != null) 'furnishing': _furnishing,
       'amenities': _amenities.toList(),
+      'tags': _tags,
+      'requirements': _requirements.toList(),
+      'requirementsNote': _reqNote.text.trim(),
       if (!_isPg && _category != 'plot') 'bhk': _bhk,
       if (_isRent) 'genderPreference': _gender,
       if (_isPg) ...{'sharing': _sharing, 'foodIncluded': _food},
@@ -715,8 +728,113 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
       const SizedBox(height: 16),
       const FieldLabel('Description', optional: 'optional'),
       TextField(controller: _description, maxLines: 4, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'Rooms, rules, what is nearby…'.tr)),
+      const SizedBox(height: 18),
+      ..._tagsEditor(),
     ];
   }
+
+  void _addTag(String raw) {
+    final tag = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (tag.length < 2 || _tags.length >= 10 || _tags.any((x) => x.toLowerCase() == tag.toLowerCase())) return;
+    setState(() {
+      _tags.add(tag.length > 30 ? tag.substring(0, 30) : tag);
+      _tagInput.clear();
+    });
+  }
+
+  Future<void> _loadTagIdeas() async {
+    if (_tagIdeasCity == _city) return;
+    _tagIdeasCity = _city;
+    try {
+      final r = await context.read<ApiClient>().get<Map<String, dynamic>>('/search/tags', query: {'city': _city});
+      final ideas = {...(r['suggested'] as List).cast<String>(), ...(r['popular'] as List).cast<String>()}.toList();
+      if (mounted) setState(() => _tagIdeas = ideas);
+    } catch (_) {}
+  }
+
+  List<Widget> _tagsEditor() {
+    _loadTagIdeas();
+    final ideas = _tagIdeas.where((x) => !_tags.any((y) => y.toLowerCase() == x.toLowerCase())).take(12);
+    return [
+      const FieldLabel('Tags', optional: 'optional'),
+      Text('Words buyers search for: nearby coaching, metro, separate entry… Up to 10.'.tr, style: AppText.body(12, color: AppColors.grey)),
+      const SizedBox(height: 10),
+      if (_tags.isNotEmpty) ...[
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final tag in _tags)
+            InputChip(
+              label: Text(tag.tr, style: AppText.body(13, weight: FontWeight.w600, color: Colors.white)),
+              backgroundColor: AppColors.teal,
+              deleteIconColor: Colors.white,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              onDeleted: () => setState(() => _tags.remove(tag)),
+            ),
+        ]),
+        const SizedBox(height: 10),
+      ],
+      Row(children: [
+        Expanded(
+          child: TextField(
+            controller: _tagInput,
+            enabled: _tags.length < 10,
+            maxLength: 30,
+            textInputAction: TextInputAction.done,
+            onSubmitted: _addTag,
+            decoration: InputDecoration(hintText: 'Type a tag and press Enter'.tr, counterText: ''),
+          ),
+        ),
+        const SizedBox(width: 8),
+        SecondaryButton('Add', icon: Icons.add_rounded, height: 52, onPressed: _tags.length >= 10 ? null : () => _addTag(_tagInput.text)),
+      ]),
+      const SizedBox(height: 10),
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final x in ideas)
+          ActionChip(
+            avatar: const Icon(Icons.add_rounded, size: 14, color: AppColors.label),
+            label: Text(x.tr, style: AppText.body(12, weight: FontWeight.w600, color: AppColors.label)),
+            onPressed: _tags.length >= 10 ? null : () => _addTag(x),
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: AppColors.border),
+            shape: const StadiumBorder(),
+          ),
+      ]),
+    ];
+  }
+
+  List<Widget> _requirementsEditor() => [
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text("Owner's requirements".tr, style: AppText.body(15, weight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text('Documents and rules a tenant must follow. Buyers see these before they call.'.tr, style: AppText.body(12, color: AppColors.grey)),
+            for (final (g, title) in const [('docs', 'Documents'), ('rules', 'House rules')]) ...[
+              const SizedBox(height: 14),
+              SectionLabel(title),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final r in requirementList.where((r) => r.$3 == g))
+                  FilterChip(
+                    label: Text(r.$2.tr),
+                    selected: _requirements.contains(r.$1),
+                    onSelected: (on) => setState(() => on ? _requirements.add(r.$1) : _requirements.remove(r.$1)),
+                    selectedColor: AppColors.saffronTint,
+                    checkmarkColor: AppColors.saffronText,
+                    side: BorderSide(color: _requirements.contains(r.$1) ? AppColors.saffron : AppColors.border),
+                    shape: const StadiumBorder(),
+                    labelStyle: AppText.body(13, weight: FontWeight.w600, color: _requirements.contains(r.$1) ? AppColors.saffronText : AppColors.midnight),
+                  ),
+              ]),
+            ],
+            const SizedBox(height: 14),
+            const FieldLabel('Anything else?', optional: 'optional'),
+            TextField(controller: _reqNote, maxLines: 2, maxLength: 300, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: 'e.g. Local guardian must live in the city'.tr)),
+          ]),
+        ),
+      ];
 
   List<Widget> _photos() {
     final total = _existingPhotos.length + _newPhotos.length;
@@ -858,6 +976,7 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
             labelStyle: AppText.body(13, weight: FontWeight.w600, color: _amenities.contains(a) ? AppColors.tealDark : AppColors.midnight),
           ),
       ]),
+      ..._requirementsEditor(),
     ];
   }
 
@@ -873,6 +992,8 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
       ('Photos', '{n} photos · cover set'.trf({'n': photos}), 1),
       ('Price', '${formatPrice(price)}${!_isRent ? '' : (_isPg ? '/bed' : '/month').tr}${(int.tryParse(_deposit.text) ?? 0) > 0 ? ' · ${'deposit {amount}'.trf({'amount': formatPrice(int.parse(_deposit.text))})}' : ''}', 2),
       ('Rules', [if (_isPg) '{n} per room'.trf({'n': _sharing}), if (_isRent && _gender != 'any') (_gender == 'male' ? 'boys' : 'girls').tr, if (_isPg && _food) 'food included'.tr, '{n} amenities'.trf({'n': _amenities.length})].join(' · '), 2),
+      ('Tags', _tags.isEmpty ? 'None'.tr : _tags.map((x) => x.tr).join(' · '), 0),
+      ("Owner's requirements", _requirements.isEmpty ? 'None'.tr : _requirements.map(requirementLabel).join(' · '), 2),
     ];
     return [
       Container(

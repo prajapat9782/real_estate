@@ -195,6 +195,27 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                     ]),
                   ],
+                  if (p.tags.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    Text('Highlights'.tr, style: AppText.body(15, weight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final tag in p.tags)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(999), border: Border.all(color: AppColors.tealLine)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.sell_outlined, size: 14, color: AppColors.tealDeep),
+                            const SizedBox(width: 6),
+                            Text(tag.tr, style: AppText.body(13, weight: FontWeight.w500, color: AppColors.tealDeep)),
+                          ]),
+                        ),
+                    ]),
+                  ],
+                  if (p.requirements.isNotEmpty || (p.requirementsNote ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _RequirementsCard(p: p),
+                  ],
                   if (p.description != null && p.description!.trim().isNotEmpty) ...[
                     const SizedBox(height: 22),
                     Text('About'.tr, style: AppText.body(15, weight: FontWeight.w600)),
@@ -279,6 +300,69 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
         ),
+      ]),
+    );
+  }
+}
+
+
+/// Owner's requirements: documents to bring and house rules.
+class _RequirementsCard extends StatelessWidget {
+  final Property p;
+  const _RequirementsCard({required this.p});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget group(String g, String title, IconData icon) {
+      final list = requirementList.where((r) => r.$3 == g && p.requirements.contains(r.$1)).toList();
+      if (list.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SectionLabel(title),
+          const SizedBox(height: 4),
+          for (final r in list)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Icon(icon, size: 16, color: AppColors.teal),
+                const SizedBox(width: 10),
+                Expanded(child: Text(r.$2.tr, style: AppText.body(14, color: AppColors.label))),
+              ]),
+            ),
+        ]),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: AppColors.saffronTint, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.assignment_outlined, size: 19, color: AppColors.saffronText),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text("Owner's requirements".tr, style: AppText.body(15, weight: FontWeight.w600)),
+              Text('Keep these ready before your visit'.tr, style: AppText.body(12, color: AppColors.grey)),
+            ]),
+          ),
+        ]),
+        group('docs', 'Documents', Icons.description_outlined),
+        group('rules', 'House rules', Icons.check_rounded),
+        if ((p.requirementsNote ?? '').isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppColors.ground, borderRadius: BorderRadius.circular(12)),
+            child: Text(p.requirementsNote!, style: AppText.body(14, color: AppColors.label, height: 1.45)),
+          ),
+        ],
       ]),
     );
   }
