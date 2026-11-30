@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -21,10 +22,84 @@ class PushService {
   StreamSubscription<String>? _sub;
 
   /// Tap on a notification → open this route (e.g. /seller for listing approved).
-  void Function(String route)? onOpenRoute;
+  /// A tap that started the app arrives before the router exists, so it waits here until this is set.
+  void Function(String route)? _onOpenRoute;
+  String? _pendingRoute;
+  set onOpenRoute(void Function(String route)? f) {
+    _onOpenRoute = f;
+    final pending = _pendingRoute;
+    if (f != null && pending != null) {
+      _pendingRoute = null;
+      // after the first frame, so the router is mounted
+      WidgetsBinding.instance.addPostFrameCallback((_) => f(pending));
+    }
+  }
 
-  /// A message arrived while the app is open (Android does not show it by itself).
-  void Function(String title, String body, String? route)? onForegroundMessage;
+  void _open(String route) {
+    final f = _onOpenRoute;
+    if (f == null) {
+      _pendingRoute = route;
+    } else {
+      f(route);
+    }
+  }
+
+  /// A message arrived while the app is open (it is also shown as a local notification).
+  void Function()? onForegroundMessage;
+
+  /// Shows FCM messages while the app is open: Android and iOS do not show them by themselves.
+  final _local = FlutterLocalNotificationsPlugin();
+  static const _channel = AndroidNotificationChannel(
+    'roomsetu_updates', // same id the backend sends to and MainActivity creates
+    'Updates',
+    description: 'Listing approved, places you asked about, demand in your area',
+    importance: Importance.high,
+  );
+  int _nextId = 0;
+
+  Future<void> _initLocal() async {
+    await _local.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
+        // Firebase already asks for permission
+        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+      ),
+      onDidReceiveNotificationResponse: (r) {
+        final route = r.payload;
+        if (route != null && route.isNotEmpty) _open(route);
+      },
+    );
+    await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(_channel);
+    // App was started by tapping one of our local notifications
+    final launch = await _local.getNotificationAppLaunchDetails();
+    final route = launch?.notificationResponse?.payload;
+    if ((launch?.didNotificationLaunchApp ?? false) && route != null && route.isNotEmpty) _open(route);
+  }
+
+  Future<void> _showLocal(RemoteMessage m) async {
+    final title = m.notification?.title ?? m.data['title'] as String? ?? '';
+    final body = m.notification?.body ?? m.data['body'] as String? ?? '';
+    if (title.isEmpty && body.isEmpty) return;
+    await _local.show(
+      id: _nextId++,
+      title: title,
+      body: body,
+      payload: _routeFor(m),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channel.id,
+          _channel.name,
+          channelDescription: _channel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@drawable/ic_notification',
+          color: const Color(0xFF0F766E),
+          styleInformation: BigTextStyleInformation(body),
+        ),
+        iOS: const DarwinNotificationDetails(presentAlert: true, presentBanner: true, presentList: true, presentSound: true),
+      ),
+    );
+  }
 
   String get _platform => Platform.isIOS ? 'ios' : 'android';
 
@@ -34,12 +109,13 @@ class PushService {
       await Firebase.initializeApp().timeout(const Duration(seconds: 5));
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission().timeout(const Duration(seconds: 10));
-      // iPhone: show the banner even when the app is open
-      await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
+      // While the app is open we show our own local notification (both platforms), so iOS must not show a second one
+      await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false);
+      await _initLocal();
       _enabled = true;
       FirebaseMessaging.onMessage.listen((m) {
-        if (Platform.isIOS) return; // iOS already showed the banner
-        onForegroundMessage?.call(m.notification?.title ?? '', m.notification?.body ?? '', _routeFor(m));
+        unawaited(_showLocal(m));
+        onForegroundMessage?.call();
       });
 
       // Fires on first registration and whenever the FID changes.
@@ -68,7 +144,7 @@ class PushService {
 
   void _handleOpen(RemoteMessage m) {
     final route = _routeFor(m);
-    if (route != null) onOpenRoute?.call(route);
+    if (route != null) _open(route);
   }
 
   Future<void> _send(ApiClient api) async {

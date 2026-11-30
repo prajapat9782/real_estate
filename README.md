@@ -100,18 +100,18 @@ Code aur native setup ho chuka hai: Android Google services plugin, "Updates" no
 
 | Kya | Kahan rakhein | Kahan se |
 |---|---|---|
-| `google-services.json` | `mobile/android/app/` | Firebase → Android app (package `in.roomsetu.property_app`) |
-| `GoogleService-Info.plist` | `mobile/ios/Runner/` **aur Xcode mein Runner target mein add** | Firebase → iOS app (bundle id `in.roomsetu.propertyApp`) |
-| Service account JSON | backend server par (jaise `backend/secrets/`) | Firebase → Project settings → Service accounts → Generate new private key |
+| `google-services.json` | `mobile/android/app/` | Firebase → Android app (package `app.propzy`) |
+| `GoogleService-Info.plist` | `mobile/ios/Runner/` **aur Xcode mein Runner target mein add** | Firebase → iOS app (bundle id `app.propzy`) |
+| Service account JSON | `backend/secrets/firebase-service-account.json` (poora `secrets/` folder git se bahar) | Firebase → Project settings → Service accounts → Generate new private key |
 
 Steps:
 1. **iOS plist ko Xcode mein jodo:** `open mobile/ios/Runner.xcworkspace` → plist ko Runner folder mein drag karo → "Copy items if needed" aur target **Runner** tick karo. Sirf Finder mein copy karne se app ke andar nahi jaati.
 2. **Xcode → Runner → Signing & Capabilities:** apni Team chuno. "Push Notifications" aur "Background Modes → Remote notifications" pehle se dikhne chahiye.
 3. **APNs key:** Apple Developer → Keys → naya key (Apple Push Notifications service) → `.p8` download → Firebase → Project settings → Cloud Messaging → Apple app configuration mein upload (Key ID + Team ID ke saath).
-4. **Backend:** `.env` mein `FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json`.
+4. **Backend:** `.env` mein `FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json`. Agar apna banaya hua service account use kar rahe ho (default `firebase-adminsdk-…` nahi), to Google Cloud → IAM mein use **Firebase Cloud Messaging API Admin** role do, aur "Firebase Cloud Messaging API (V1)" enabled ho. Warna bhejte waqt `cloudmessaging.messages.create denied` aata hai.
 5. `cd mobile && flutter pub get && cd ios && pod install && cd ..` phir `flutter run`. Notifications sirf **asli iPhone** par aati hain (simulator par nahi); Android emulator mein Google Play wala image chahiye.
 
-App jab khuli ho: iPhone par banner aata hai, Android par neeche patti ("Open" ke saath). Notification tap karne par seedha sahi screen khulti hai: listing approve/reject → My listings, search alert → property, area demand → Add property pehle se bhara hua.
+App jab khuli ho to `flutter_local_notifications` se normal notification dikhti hai (Android aur iPhone dono par, "Updates" channel, safed ghar wala icon). Notification tap karne par seedha sahi screen khulti hai: listing approve/reject → My listings, search alert → property, area demand → Add property pehle se bhara hua.
 
 Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se Android channel `roomsetu_updates` aur iOS sound ke saath bhejta hai.
 

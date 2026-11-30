@@ -37,16 +37,7 @@ Future<void> main() async {
     data.refreshUnread();
     open(route);
   };
-  push.onForegroundMessage = (title, body, route) {
-    data.refreshUnread();
-    messengerKey.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(body.isEmpty ? title : '$title\n$body', maxLines: 3, overflow: TextOverflow.ellipsis),
-        duration: const Duration(seconds: 6),
-        action: route == null ? null : SnackBarAction(label: 'Open'.tr, onPressed: () => open(route)),
-      ));
-  };
+  push.onForegroundMessage = data.refreshUnread;
 
   runApp(
     MultiProvider(

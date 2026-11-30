@@ -1,4 +1,4 @@
-package `in`.roomsetu.property_app
+package app.propzy
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
