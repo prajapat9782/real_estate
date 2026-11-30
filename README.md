@@ -50,7 +50,7 @@ Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: ho
 - Exact result na mile to search dheere-dheere dheela hota hai (response mein `relaxed`), aur buyer "Mujhe batana" alert laga sakta hai. Listing approve hote hi match wale alerts ko notification jaati hai.
 - Admin → Search: kaunsi searches khaali gayi (yahan listing ki demand hai) aur top searches.
 - Listing par seller **tags** (max 10) aur **owner ki shartein** (documents, ghar ke niyam, note) jod sakta hai; ye property page par dikhte hain aur search mein bhi aate hain.
-- **Area ki demand:** seller (owner, broker, PG owner, builder) My listings → "Demand in your area" se apne shehar/ilake chunta hai. Jo searches khaali gayi aur jo alerts lage hain, unhe area aur type ke hisaab se joda jaata hai. Rozana 10:00 IST par har seller ko max 1 message jaata hai ("Talwandi mein 5 log girls PG, ₹7,000 tak dhoondh rahe hain"), aur ek hi demand 7 din mein dobara nahi jaati. Admin → Search → "Demand by area" se turant bhi bhej sakte hain. Message kholne par Add property pehle se bhara khulta hai. Buyer ka naam/number kabhi share nahi hota. Settings: `DEMAND_ALERTS=on|off`, `DEMAND_MIN_PEOPLE=3`.
+- **Area ki demand:** seller (owner, broker, PG owner, builder) My listings → "Demand in your area" se apne shehar/ilake chunta hai. Jo searches khaali gayi aur jo alerts lage hain, unhe area aur type ke hisaab se joda jaata hai. Rozana 10:00 IST par har seller ko max 1 message jaata hai ("Talwandi mein 5 log girls PG, ₹7,000 tak dhoondh rahe hain"), aur ek hi demand 7 din mein dobara nahi jaati. Admin → Search → "Demand by area" se turant bhi bhej sakte hain. Message kholne par Add property pehle se bhara khulta hai. Buyer ka naam/number kabhi share nahi hota. Bina login wale log ek baar hi gine jaate hain: app/browser ka random device ID (hostel ke shared WiFi mein bhi sahi), na ho to IP + browser ka hash. Settings: `DEMAND_ALERTS=on|off`, `DEMAND_MIN_PEOPLE=3`.
 
 ### Hindi / English
 English text hi translation ki key hai. Hindi yahan hai: website `web/src/lib/i18n/hi.json`, app `mobile/assets/i18n/hi.json`. Naya text jodte waqt web par `t('...')` aur app mein `'...'.tr` lagao, phir dono JSON mein Hindi line jodo (line na ho to English dikhega, kuch khaali nahi). Admin panel jaan-boojh kar sirf English mein hai.
@@ -96,14 +96,24 @@ Sab kuch `.env` se control hota hai. Code mein koi address hardcoded nahi hai.
 
 ## 3. Firebase push notifications setup
 
-1. Firebase console mein project banayein, aur Android + iOS apps add karein.
-2. Mobile: `dart pub global activate flutterfire_cli`, phir `mobile/` folder mein `flutterfire configure` chalayein. Ye `google-services.json` aur `GoogleService-Info.plist` add karta hai, jo git mein nahi jaate.
-3. iOS: Apple Developer account se APNs key banayein aur use Firebase mein upload karein.
-4. Backend: Firebase → Project settings → Service accounts → "Generate new private key". JSON file server pe rakhein (git mein nahi), aur uska path `FIREBASE_SERVICE_ACCOUNT_PATH` mein daalein.
+Code aur native setup ho chuka hai: Android Google services plugin, "Updates" notification channel, iOS Push Notifications capability (`Runner.entitlements`) aur background notifications. Bas ye files aur keys chahiye, jo git mein **nahi** jaati:
 
-Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se notification bhejta hai. Abhi do notifications hain: listing approve hone par aur reject hone par.
+| Kya | Kahan rakhein | Kahan se |
+|---|---|---|
+| `google-services.json` | `mobile/android/app/` | Firebase → Android app (package `in.roomsetu.property_app`) |
+| `GoogleService-Info.plist` | `mobile/ios/Runner/` **aur Xcode mein Runner target mein add** | Firebase → iOS app (bundle id `in.roomsetu.propertyApp`) |
+| Service account JSON | backend server par (jaise `backend/secrets/`) | Firebase → Project settings → Service accounts → Generate new private key |
 
----
+Steps:
+1. **iOS plist ko Xcode mein jodo:** `open mobile/ios/Runner.xcworkspace` → plist ko Runner folder mein drag karo → "Copy items if needed" aur target **Runner** tick karo. Sirf Finder mein copy karne se app ke andar nahi jaati.
+2. **Xcode → Runner → Signing & Capabilities:** apni Team chuno. "Push Notifications" aur "Background Modes → Remote notifications" pehle se dikhne chahiye.
+3. **APNs key:** Apple Developer → Keys → naya key (Apple Push Notifications service) → `.p8` download → Firebase → Project settings → Cloud Messaging → Apple app configuration mein upload (Key ID + Team ID ke saath).
+4. **Backend:** `.env` mein `FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json`.
+5. `cd mobile && flutter pub get && cd ios && pod install && cd ..` phir `flutter run`. Notifications sirf **asli iPhone** par aati hain (simulator par nahi); Android emulator mein Google Play wala image chahiye.
+
+App jab khuli ho: iPhone par banner aata hai, Android par neeche patti ("Open" ke saath). Notification tap karne par seedha sahi screen khulti hai: listing approve/reject → My listings, search alert → property, area demand → Add property pehle se bhara hua.
+
+Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se Android channel `roomsetu_updates` aur iOS sound ke saath bhejta hai.
 
 ## 4. API ka overview (`/api/v1`)
 
@@ -163,7 +173,7 @@ Notes:
 
 ## 6. Abhi kya baaki hai (agle steps)
 - MSG91 account aur DLT template (live OTP ke liye)
-- Firebase project aur `flutterfire configure`
+- Firebase files (upar section 3) aur APNs key
 - Privacy Policy aur Terms pages (Play Store / App Store ke liye zaroori)
 - Broker / builder ke ID documents ka private upload (abhi admin sirf "verified" mark kar sakta hai)
 - Saved search alerts, in-app chat, visit booking, reviews (Phase 2)

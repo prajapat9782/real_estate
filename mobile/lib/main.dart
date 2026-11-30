@@ -11,6 +11,9 @@ import 'state/data.dart';
 import 'state/prefs.dart';
 import 'theme.dart';
 
+/// Lets push messages show a bar from outside any screen.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -28,9 +31,21 @@ Future<void> main() async {
   if (auth.loggedIn) data.refreshUnread();
 
   final router = buildRouter(auth, prefs);
+  // Tabs (/seller, /saved…) are switched to; other screens open on top
+  void open(String route) => const ['/', '/saved', '/seller', '/profile'].contains(route) ? router.go(route) : router.push(route);
   push.onOpenRoute = (route) {
     data.refreshUnread();
-    router.go(route);
+    open(route);
+  };
+  push.onForegroundMessage = (title, body, route) {
+    data.refreshUnread();
+    messengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(body.isEmpty ? title : '$title\n$body', maxLines: 3, overflow: TextOverflow.ellipsis),
+        duration: const Duration(seconds: 6),
+        action: route == null ? null : SnackBarAction(label: 'Open'.tr, onPressed: () => open(route)),
+      ));
   };
 
   runApp(
@@ -52,6 +67,7 @@ class PropertyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
+        scaffoldMessengerKey: messengerKey,
         title: AppConfig.appName,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),

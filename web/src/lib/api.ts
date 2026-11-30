@@ -9,6 +9,27 @@ export class ApiError extends Error {
   }
 }
 
+const DEVICE_KEY = 'pa.device';
+
+/**
+ * A random id for this browser, so a guest searching five times counts as one person in area demand.
+ * Not linked to anything personal. Also kept in a cookie for server-rendered search pages.
+ */
+export function deviceId(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(DEVICE_KEY, id);
+    }
+    if (!document.cookie.includes(`${DEVICE_KEY}=`)) document.cookie = `${DEVICE_KEY}=${id}; path=/; max-age=31536000; samesite=lax`;
+    return id;
+  } catch {
+    return null;
+  }
+}
+
 async function parse<T>(res: Response): Promise<T> {
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
@@ -20,8 +41,8 @@ async function parse<T>(res: Response): Promise<T> {
 }
 
 /** Server components: public, cached for 60s (good for SEO pages). */
-export async function serverGet<T>(path: string, revalidate = 60): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { next: { revalidate } });
+export async function serverGet<T>(path: string, revalidate = 60, headers?: Record<string, string>): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, headers ? { headers, cache: 'no-store' } : { next: { revalidate } });
   return parse<T>(res);
 }
 
@@ -79,6 +100,8 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
   const send = (token?: string) => {
     const headers = new Headers(init.headers);
     if (token) headers.set('Authorization', `Bearer ${token}`);
+    const device = deviceId();
+    if (device) headers.set('X-Device-Id', device);
     let body: BodyInit | undefined;
     if (init.body instanceof FormData) body = init.body;
     else if (init.body !== undefined) {

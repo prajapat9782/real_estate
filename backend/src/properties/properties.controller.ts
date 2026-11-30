@@ -29,7 +29,7 @@ import {
   SearchPropertiesDto,
   UpdatePropertyDto,
 } from './dto';
-import { PropertiesService } from './properties.service';
+import { PropertiesService, visitorKey } from './properties.service';
 
 class ReorderImagesDto {
   @ApiProperty({ type: [String] })
@@ -50,8 +50,14 @@ export class PropertiesController {
 
   @Public()
   @Get()
-  search(@Query() q: SearchPropertiesDto, @CurrentUser() user?: AuthUser) {
-    return this.properties.search(q, user);
+  search(
+    @Query() q: SearchPropertiesDto,
+    @Ip() ip: string,
+    @Headers('user-agent') ua = '',
+    @Headers('x-device-id') deviceId?: string,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.properties.search(q, user, visitorKey(deviceId, ip, ua));
   }
 
   // ----- Seller (declared before :id so "mine" is not read as an id) -----

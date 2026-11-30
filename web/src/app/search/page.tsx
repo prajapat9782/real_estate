@@ -1,6 +1,7 @@
 import { Info, SearchX, Sparkles } from 'lucide-react';
 import { getT } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
+import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ActiveChips, Filters } from '@/components/Filters';
@@ -22,6 +23,19 @@ function toQuery(sp: SP) {
   return q;
 }
 
+/** Who is searching (device cookie, else real IP + browser), so guests are counted once in area demand. */
+async function visitorHeaders(): Promise<Record<string, string>> {
+  const [c, h] = await Promise.all([cookies(), headers()]);
+  const out: Record<string, string> = {};
+  const device = c.get('pa.device')?.value;
+  if (device) out['X-Device-Id'] = device;
+  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip');
+  if (ip) out['X-Forwarded-For'] = ip;
+  const ua = h.get('user-agent');
+  if (ua) out['User-Agent'] = ua;
+  return out;
+}
+
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
   const sp = await searchParams;
   const t = await getT();
@@ -38,7 +52,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   const [cities, result] = await Promise.all([
     serverGet<City[]>('/meta/cities', 3600).catch(() => [] as City[]),
-    serverGet<SearchResult>(`/properties?${q.toString()}`, 30).catch((e: Error) => e),
+    serverGet<SearchResult>(`/properties?${q.toString()}`, 30, await visitorHeaders()).catch((e: Error) => e),
   ]);
 
   const page = Number(q.get('page') ?? 1);

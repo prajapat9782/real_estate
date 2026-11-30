@@ -75,6 +75,10 @@ export class SearchLog {
   @Column({ type: 'uuid', nullable: true })
   userId!: string | null;
 
+  /** Guest searches: hashed device id (or IP + browser), so one person counts once. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  visitorKey!: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

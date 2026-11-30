@@ -7,8 +7,8 @@ const BASE = (process.argv[2] ?? 'http://localhost:3000') + '/api/v1';
 const OTP = process.env.OTP_BYPASS_CODE ?? '123456';
 let passed = 0;
 
-async function api(method, path, { token, body, form, expect = 200 } = {}) {
-  const headers = {};
+async function api(method, path, { token, body, form, expect = 200, headers: extra = {} } = {}) {
+  const headers = { ...extra };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch(BASE + path, { method, headers, body: form ?? (body ? JSON.stringify(body) : undefined) });
@@ -197,10 +197,17 @@ await api('PUT', '/seller/areas', { token: seller, body: { areas: [{ city: 'kota
 const myAreas = await api('PUT', '/seller/areas', { token: seller, body: { areas: [{ city: 'kota', locality: 'talwandi' }, { city: 'kota', locality: 'Talwandi' }] } });
 assert.deepEqual(myAreas, [{ city: 'kota', locality: 'Talwandi' }], 'areas cleaned: known spelling, no duplicates');
 const wanted = encodeURIComponent('girls hostel talwandi under 2500');
-for (let i = 0; i < 3; i++) await api('GET', `/properties?q=${wanted}&city=kota`);
-const here = await api('GET', '/seller/demand', { token: seller });
-const d = here.items.find((x) => x.key === 'kota|talwandi|rent|hostel|female');
-assert.ok(d && d.people >= 3 && d.budget === 2500 && /girls hostel/.test(d.text), 'demand grouped by area');
+const run = Date.now().toString(36);
+// The same guest searching again counts once (device id; without it, IP + browser)
+for (let i = 0; i < 3; i++) await api('GET', `/properties?q=${wanted}&city=kota`, { headers: { 'X-Device-Id': `smoke-${run}-a` } });
+let here = await api('GET', '/seller/demand', { token: seller });
+let d = here.items.find((x) => x.key === 'kota|talwandi|rent|hostel|female');
+const before = d?.people ?? 0;
+for (const dev of ['b', 'c']) await api('GET', `/properties?q=${wanted}&city=kota`, { headers: { 'X-Device-Id': `smoke-${run}-${dev}` } });
+here = await api('GET', '/seller/demand', { token: seller });
+d = here.items.find((x) => x.key === 'kota|talwandi|rent|hostel|female');
+assert.equal(d.people, before + 2, 'one person per device, not per search');
+assert.ok(d.people >= 3 && d.budget === 2500 && /girls hostel/.test(d.text), 'demand grouped by area');
 await api('GET', '/admin/demand', { token: seller, expect: 403 });
 const adminDemand = await api('GET', '/admin/demand', { token: admin });
 assert.ok(adminDemand.find((x) => x.key === d.key)?.sellersInArea >= 1);

@@ -97,6 +97,9 @@ export class NotificationsService implements OnModuleInit {
         fids: rows.map((r) => r.token),
         notification: { title: msg.title, body: msg.body },
         data: msg.data,
+        // Same channel the Android app creates in MainActivity (shows as "Updates" in phone settings)
+        android: { priority: 'high', notification: { channelId: 'roomsetu_updates', color: '#0F766E' } },
+        apns: { payload: { aps: { sound: 'default' } } },
       });
 
       const dead = res.responses

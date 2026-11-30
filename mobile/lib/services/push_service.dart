@@ -9,8 +9,8 @@ import '../api/api_client.dart';
 
 /// Firebase Cloud Messaging.
 ///
-/// Until you run `flutterfire configure` (which adds google-services.json / GoogleService-Info.plist),
-/// Firebase init fails quietly and the app works without push notifications.
+/// Needs android/app/google-services.json and ios/Runner/GoogleService-Info.plist (kept out of git).
+/// Without them Firebase init fails quietly and the app works without push notifications.
 ///
 /// The device is identified by its Firebase Installation ID (FID), delivered by [FirebaseMessaging.onRegistered].
 /// The backend sends to FIDs with firebase-admin `sendEachForMulticast({ fids })`.
@@ -23,6 +23,9 @@ class PushService {
   /// Tap on a notification → open this route (e.g. /seller for listing approved).
   void Function(String route)? onOpenRoute;
 
+  /// A message arrived while the app is open (Android does not show it by itself).
+  void Function(String title, String body, String? route)? onForegroundMessage;
+
   String get _platform => Platform.isIOS ? 'ios' : 'android';
 
   Future<void> init() async {
@@ -31,7 +34,13 @@ class PushService {
       await Firebase.initializeApp().timeout(const Duration(seconds: 5));
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission().timeout(const Duration(seconds: 10));
+      // iPhone: show the banner even when the app is open
+      await messaging.setForegroundNotificationPresentationOptions(alert: true, badge: true, sound: true);
       _enabled = true;
+      FirebaseMessaging.onMessage.listen((m) {
+        if (Platform.isIOS) return; // iOS already showed the banner
+        onForegroundMessage?.call(m.notification?.title ?? '', m.notification?.body ?? '', _routeFor(m));
+      });
 
       // Fires on first registration and whenever the FID changes.
       _sub = messaging.onRegistered.listen((fid) {
@@ -48,11 +57,18 @@ class PushService {
     }
   }
 
-  void _handleOpen(RemoteMessage m) {
+  /// Where a notification should take the user.
+  String? _routeFor(RemoteMessage m) {
     final type = m.data['type'];
-    if (type == 'listing_approved' || type == 'listing_rejected') onOpenRoute?.call('/seller');
-    if (type == 'area_demand' && m.data['route'] != null) onOpenRoute?.call(m.data['route'] as String);
-    if (type == 'search_alert' && m.data['propertyId'] != null) onOpenRoute?.call('/property/${m.data['propertyId']}');
+    if (type == 'listing_approved' || type == 'listing_rejected') return '/seller';
+    if (type == 'area_demand' && m.data['route'] != null) return m.data['route'] as String;
+    if (m.data['propertyId'] != null) return '/property/${m.data['propertyId']}';
+    return '/notifications';
+  }
+
+  void _handleOpen(RemoteMessage m) {
+    final route = _routeFor(m);
+    if (route != null) onOpenRoute?.call(route);
   }
 
   Future<void> _send(ApiClient api) async {

@@ -118,7 +118,7 @@ export class DemandService {
       const key = [g.city, g.locality.toLowerCase(), g.listingType, g.category, g.gender].join('|');
       recs.push({ key, g, person, budget: (p.maxPrice as number) || undefined, food: (p.foodIncluded as boolean) ?? undefined, at, query, alert });
     };
-    for (const l of logs) push(l.parsed ?? {}, l.userId ? `u:${l.userId}` : `q:${(l.query ?? '').toLowerCase()}|${l.id.slice(0, 4)}`, l.createdAt, l.query, false);
+    for (const l of logs) push(l.parsed ?? {}, l.userId ? `u:${l.userId}` : l.visitorKey ? `v:${l.visitorKey}` : `l:${l.id}`, l.createdAt, l.query, false);
     for (const a of saved) {
       const parsed = a.params.q ? await this.search.parse(a.params.q) : { terms: [] as string[] };
       const city = parsed.city ?? a.params.city;

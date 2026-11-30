@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -24,9 +25,19 @@ class TokenStore {
   String? _accessCache;
   String? _refreshCache;
 
+  /// Random id for this install, so a guest searching five times counts as one person in area demand.
+  /// Not linked to anything personal.
+  String? deviceId;
+
   Future<void> load() async {
     _accessCache = await _storage.read(key: _access);
     _refreshCache = await _storage.read(key: _refresh);
+    deviceId = await _storage.read(key: 'device_id');
+    if (deviceId == null) {
+      final r = Random.secure();
+      deviceId = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      await _storage.write(key: 'device_id', value: deviceId);
+    }
   }
 
   String? get access => _accessCache;
@@ -67,6 +78,8 @@ class ApiClient {
       onRequest: (options, handler) {
         final t = tokens.access;
         if (t != null && options.extra['noAuth'] != true) options.headers['Authorization'] = 'Bearer $t';
+        final device = tokens.deviceId;
+        if (device != null) options.headers['X-Device-Id'] = device;
         handler.next(options);
       },
       onError: (err, handler) async {

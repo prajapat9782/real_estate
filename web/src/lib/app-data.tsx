@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from './api';
+import { api, deviceId } from './api';
 import { useAuth } from './auth';
 import { LANG_COOKIE, type Lang, makeT, type T } from './i18n';
 import type { City, SupportInfo } from './types';
@@ -63,6 +63,7 @@ export function AppDataProvider({ children, initialLang = 'en' }: { children: Re
   useEffect(() => {
     setCityState(read('pa.city', 'kota'));
     setCoachingState(read<SavedPlace | null>('pa.coaching', null));
+    deviceId(); // make sure the device cookie exists before the first search page load
     // People who picked a language before it was stored in a cookie
     const stored = read<Lang | null>('pa.language', null);
     if (stored && stored !== initialLang) {

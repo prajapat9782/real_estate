@@ -50,6 +50,16 @@ const istDate = (daysAgo = 0) =>
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+/**
+ * Who searched, for counting demand without a login: the app/browser device id when sent
+ * (people in one hostel share one WiFi IP), else a hash of IP + browser. Never stored raw.
+ */
+export function visitorKey(deviceId: string | undefined, ip: string, userAgent: string): string {
+  const id = (deviceId ?? '').trim();
+  if (/^[A-Za-z0-9-]{8,64}$/.test(id)) return `d:${createHash('sha256').update(id).digest('hex').slice(0, 32)}`;
+  return `i:${createHash('sha256').update(`${ip}|${userAgent}`).digest('hex').slice(0, 32)}`;
+}
+
 /** Effective filters after reading the typed text. */
 interface Filters {
   listingType?: ListingType | 'rent' | 'sale';
@@ -102,7 +112,7 @@ export class PropertiesService {
    * words may be misspelt, and if nothing matches the search is relaxed step by step so the
    * buyer never sees an empty page (the response says which step was used in `relaxed`).
    */
-  async search(q: SearchPropertiesDto, viewer?: AuthUser | null) {
+  async search(q: SearchPropertiesDto, viewer?: AuthUser | null, visitor?: string) {
     const parsed: ParsedQuery = q.q ? await this.search_.parse(q.q) : { terms: [] };
     const categories = q.categories?.length ? q.categories : parsed.categories;
     // "pg", "room", "hostel" or a monthly-sized budget means rent, not buy
@@ -185,6 +195,7 @@ export class PropertiesService {
         },
         relaxed,
         userId: viewer?.id ?? null,
+        visitorKey: visitor ?? null,
       });
     }
 
