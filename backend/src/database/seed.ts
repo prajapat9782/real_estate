@@ -18,6 +18,7 @@ import {
   Role,
 } from '../common/enums';
 import { normalizeIndianPhone } from '../common/phone';
+import { SellerArea } from '../demand/demand.entity';
 import { Property } from '../properties/entities/property.entity';
 import { PropertyImage } from '../properties/entities/property-image.entity';
 import { User } from '../users/user.entity';
@@ -81,6 +82,22 @@ async function main() {
     broker: await upsertUser('9000000004', 'City Homes Realty', [Role.BROKER]),
   };
   await upsertUser('9000000005', 'Test Buyer', [Role.BUYER]);
+
+  // Where each sample seller works (they get "people are looking in your area" messages)
+  const areas = dataSource.getRepository(SellerArea);
+  await areas
+    .createQueryBuilder()
+    .insert()
+    .values([
+      { userId: sellers.owner.id, city: 'kota', locality: 'Rajeev Gandhi Nagar' },
+      { userId: sellers.owner.id, city: 'jaipur', locality: 'Malviya Nagar' },
+      { userId: sellers.pg.id, city: 'kota', locality: '' },
+      { userId: sellers.pg.id, city: 'sikar', locality: '' },
+      { userId: sellers.broker.id, city: 'jaipur', locality: '' },
+      { userId: sellers.broker.id, city: 'delhi', locality: 'Laxmi Nagar' },
+    ])
+    .orIgnore()
+    .execute();
 
   const props = dataSource.getRepository(Property);
   if ((await props.count({ where: { ownerId: sellers.owner.id } })) > 0) {

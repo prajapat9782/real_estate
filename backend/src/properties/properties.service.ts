@@ -174,6 +174,15 @@ export class PropertiesService {
         city: f.city ?? null,
         params: Object.fromEntries(Object.entries(q).filter(([k, v]) => v !== undefined && !['page', 'limit'].includes(k))),
         resultCount: exactTotal,
+        parsed: {
+          city: f.city ?? null,
+          locality: this.search_.areaOf(f.city, q.q, parsed.terms, f.locality),
+          listingType: f.listingType ?? null,
+          categories: f.categories ?? [],
+          gender: f.gender && f.gender !== GenderPreference.ANY ? f.gender : null,
+          maxPrice: f.maxPrice ?? null,
+          foodIncluded: f.foodIncluded ?? null,
+        },
         relaxed,
         userId: viewer?.id ?? null,
       });

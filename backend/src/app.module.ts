@@ -4,12 +4,14 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApiTags } from '@nestjs/swagger';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { Public } from './common/decorators';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 import { validateEnv } from './config/env.validation';
 import { buildTypeOrmOptions } from './database/typeorm.options';
+import { DemandModule } from './demand/demand.module';
 import { EnquiriesModule } from './enquiries/enquiries.module';
 import { MetaModule } from './meta/meta.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -34,6 +36,7 @@ class HealthController {
     TypeOrmModule.forRootAsync({
       useFactory: () => ({ ...buildTypeOrmOptions(process.env), autoLoadEntities: true }),
     }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
     StorageModule,
     NotificationsModule,
@@ -44,6 +47,7 @@ class HealthController {
     SavedModule,
     EnquiriesModule,
     AdminModule,
+    DemandModule,
   ],
   controllers: [HealthController],
   providers: [

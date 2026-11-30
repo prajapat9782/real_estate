@@ -33,6 +33,21 @@ export class SearchService {
     return this.dict;
   }
 
+  /**
+   * Which locality a search is about, from the locality filter or the typed words
+   * ("pg talwandi", "rajiv gandhi nagar room"). '' when it cannot tell.
+   */
+  areaOf(city: string | undefined, q: string | undefined, terms: string[], localityParam?: string): string {
+    const cities = CITIES.filter((c) => !city || c.slug === city);
+    const text = ` ${normalize([q ?? '', terms.join(' '), localityParam ?? ''].join(' '))} `;
+    for (const c of cities) {
+      for (const l of c.localities) {
+        if (text.includes(` ${normalize(l)} `) || text.includes(` ${normalize(l)}`)) return l;
+      }
+    }
+    return '';
+  }
+
   async parse(q: string): Promise<ParsedQuery> {
     return parseQuery(q, await this.dictionary());
   }

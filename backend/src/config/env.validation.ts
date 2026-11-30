@@ -62,6 +62,11 @@ export class EnvVars {
   @IsString() SUPPORT_PHONE: string = '+910000000000';
   @IsString() SUPPORT_WHATSAPP: string = '910000000000';
 
+  /** Daily 10:00 IST "people are looking in your area" messages to sellers. on | off */
+  @IsOptional() @IsIn(['on', 'off']) DEMAND_ALERTS: 'on' | 'off' = 'on';
+  /** Least number of people looking before sellers are told. */
+  @IsOptional() @Transform(({ value }) => Number(value)) @IsInt() DEMAND_MIN_PEOPLE: number = 3;
+
   /** Used by the seed script to create the first admin. */
   @IsOptional() @IsString() ADMIN_PHONE?: string;
 }

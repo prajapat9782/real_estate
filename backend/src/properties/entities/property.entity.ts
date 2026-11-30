@@ -34,6 +34,8 @@ const bigintToNumber = {
 @Entity('properties')
 @Index(['status', 'city', 'listingType'])
 @Index(['status', 'price'])
+// GIN trigram index made by the SmartSearch migration; TypeORM must not touch it
+@Index('IDX_properties_searchText_trgm', { synchronize: false })
 export class Property {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

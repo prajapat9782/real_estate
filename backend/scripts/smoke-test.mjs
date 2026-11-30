@@ -192,6 +192,29 @@ assert.deepEqual(viaNew.understood.categories, ['room'], 'new admin keyword used
 await api('DELETE', `/admin/search/keywords/${kw.id}`, { token: admin, expect: 204 });
 step('admin: search insights and keyword dictionary');
 
+// ---------- Area demand ----------
+await api('PUT', '/seller/areas', { token: seller, body: { areas: [{ city: 'kota', locality: 'talwandi' }, { city: 'kota', locality: 'Talwandi' }, { city: 'nowhere' }] }, expect: 400 });
+const myAreas = await api('PUT', '/seller/areas', { token: seller, body: { areas: [{ city: 'kota', locality: 'talwandi' }, { city: 'kota', locality: 'Talwandi' }] } });
+assert.deepEqual(myAreas, [{ city: 'kota', locality: 'Talwandi' }], 'areas cleaned: known spelling, no duplicates');
+const wanted = encodeURIComponent('girls hostel talwandi under 2500');
+for (let i = 0; i < 3; i++) await api('GET', `/properties?q=${wanted}&city=kota`);
+const here = await api('GET', '/seller/demand', { token: seller });
+const d = here.items.find((x) => x.key === 'kota|talwandi|rent|hostel|female');
+assert.ok(d && d.people >= 3 && d.budget === 2500 && /girls hostel/.test(d.text), 'demand grouped by area');
+await api('GET', '/admin/demand', { token: seller, expect: 403 });
+const adminDemand = await api('GET', '/admin/demand', { token: admin });
+assert.ok(adminDemand.find((x) => x.key === d.key)?.sellersInArea >= 1);
+const first = await api('POST', '/admin/demand/send', { token: admin, body: { key: d.key }, expect: 201 });
+assert.ok(first.sent >= 1);
+const second = await api('POST', '/admin/demand/send', { token: admin, body: { key: d.key }, expect: 201 });
+assert.equal(second.sent, 0, 'same demand never sent twice in a week');
+await api('POST', '/admin/demand/run', { token: admin, expect: 201 });
+const sellerInbox = await api('GET', '/notifications?limit=50', { token: seller });
+const demandMsgs = sellerInbox.items.filter((n) => n.type === 'area_demand' && n.data.demandKey === d.key);
+assert.equal(demandMsgs.length, 1, 'one message, even after the daily run');
+assert.ok(demandMsgs[0].data.route.startsWith('/seller/new?city=kota&locality=Talwandi'));
+step('area demand: seller areas, grouping, admin send, no repeats, daily run');
+
 const inbox = await api('GET', '/notifications', { token: seller });
 assert.ok(inbox.items.some((n) => n.type === 'listing_rejected') && inbox.items.some((n) => n.type === 'listing_approved'));
 assert.ok(inbox.unread >= 2);

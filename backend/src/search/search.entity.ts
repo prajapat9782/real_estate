@@ -61,6 +61,13 @@ export class SearchLog {
   @Column({ type: 'int' })
   resultCount!: number;
 
+  /**
+   * What the search meant, for area demand: city, locality, listingType, category, gender, maxPrice, food.
+   * Filled from both the typed words and the filters.
+   */
+  @Column({ type: 'jsonb', default: {} })
+  parsed!: Record<string, unknown>;
+
   /** Which relaxing step found results, if the exact search found none. */
   @Column({ type: 'varchar', length: 30, nullable: true })
   relaxed!: string | null;
