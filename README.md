@@ -50,6 +50,7 @@ Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: ho
 - Exact result na mile to search dheere-dheere dheela hota hai (response mein `relaxed`), aur buyer "Mujhe batana" alert laga sakta hai. Listing approve hote hi match wale alerts ko notification jaati hai.
 - Admin → Search: kaunsi searches khaali gayi (yahan listing ki demand hai) aur top searches.
 - Listing par seller **tags** (max 10) aur **owner ki shartein** (documents, ghar ke niyam, note) jod sakta hai; ye property page par dikhte hain aur search mein bhi aate hain.
+- **Area ki demand:** seller (owner, broker, PG owner, builder) My listings → "Demand in your area" se apne shehar/ilake chunta hai. Jo searches khaali gayi aur jo alerts lage hain, unhe area aur type ke hisaab se joda jaata hai. Rozana 10:00 IST par har seller ko max 1 message jaata hai ("Talwandi mein 5 log girls PG, ₹7,000 tak dhoondh rahe hain"), aur ek hi demand 7 din mein dobara nahi jaati. Admin → Search → "Demand by area" se turant bhi bhej sakte hain. Message kholne par Add property pehle se bhara khulta hai. Buyer ka naam/number kabhi share nahi hota. Settings: `DEMAND_ALERTS=on|off`, `DEMAND_MIN_PEOPLE=3`.
 
 ### Hindi / English
 English text hi translation ki key hai. Hindi yahan hai: website `web/src/lib/i18n/hi.json`, app `mobile/assets/i18n/hi.json`. Naya text jodte waqt web par `t('...')` aur app mein `'...'.tr` lagao, phir dono JSON mein Hindi line jodo (line na ho to English dikhega, kuch khaali nahi). Admin panel jaan-boojh kar sirf English mein hai.

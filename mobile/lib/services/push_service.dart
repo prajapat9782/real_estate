@@ -51,6 +51,7 @@ class PushService {
   void _handleOpen(RemoteMessage m) {
     final type = m.data['type'];
     if (type == 'listing_approved' || type == 'listing_rejected') onOpenRoute?.call('/seller');
+    if (type == 'area_demand' && m.data['route'] != null) onOpenRoute?.call(m.data['route'] as String);
     if (type == 'search_alert' && m.data['propertyId'] != null) onOpenRoute?.call('/property/${m.data['propertyId']}');
   }
 

@@ -60,7 +60,7 @@ GoRouter buildRouter(AuthState auth, PrefsState prefs) {
       GoRoute(path: '/results', builder: (_, s) => ResultsScreen(initial: s.extra as SearchFilters?)),
       GoRoute(path: '/map', builder: (_, s) => MapScreen(filters: s.extra as SearchFilters?)),
       GoRoute(path: '/property/:id', builder: (_, s) => DetailScreen(id: s.pathParameters['id']!)),
-      GoRoute(path: '/seller/new', builder: (_, _) => const AddPropertyFlow()),
+      GoRoute(path: '/seller/new', builder: (_, s) => AddPropertyFlow(prefill: s.uri.queryParameters)),
       GoRoute(
         path: '/seller/:id/edit',
         builder: (_, s) => AddPropertyFlow(propertyId: s.pathParameters['id'], startStep: int.tryParse(s.uri.queryParameters['step'] ?? '') ?? 0),

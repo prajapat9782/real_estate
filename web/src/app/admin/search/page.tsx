@@ -1,10 +1,11 @@
 'use client';
 
-import { Plus, SearchX, Trash2 } from 'lucide-react';
+import { Plus, SearchX, Send, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Chip, cx, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
-import { cityName, timeAgo } from '@/lib/format';
+import { cityName, demandText, timeAgo } from '@/lib/format';
+import type { DemandItem } from '@/lib/types';
 
 interface Insights {
   days: number;
@@ -41,6 +42,74 @@ function Stat({ n, label, tone }: { n: number | string; label: string; tone: str
       <p className="font-display text-[28px] leading-none font-bold">{n}</p>
       <p className="mt-2 text-[13px] font-medium">{label}</p>
     </div>
+  );
+}
+
+type AdminDemand = DemandItem & { area: string; sellersInArea: number; toldThisWeek: number };
+
+/** Unmet demand by area, and a button to tell the sellers who work there. */
+function DemandSection({ days }: { days: number }) {
+  const [rows, setRows] = useState<AdminDemand[] | null>(null);
+  const [msg, setMsg] = useState<Record<string, string>>({});
+  const [running, setRunning] = useState('');
+  const load = useCallback(() => {
+    api<AdminDemand[]>(`/admin/demand?days=${days}`).then(setRows).catch(() => setRows([]));
+  }, [days]);
+  useEffect(load, [load]);
+
+  const send = async (d: AdminDemand) => {
+    setMsg((m) => ({ ...m, [d.key]: 'Sending…' }));
+    try {
+      const r = await api<{ sent: number; sellersInArea: number; alreadyTold: number }>('/admin/demand/send', { method: 'POST', body: { key: d.key } });
+      setMsg((m) => ({ ...m, [d.key]: r.sellersInArea === 0 ? 'No sellers work in this area yet' : `Sent to ${r.sent}${r.alreadyTold ? ` · ${r.alreadyTold} already told this week` : ''}` }));
+      load();
+    } catch (e) {
+      setMsg((m) => ({ ...m, [d.key]: (e as Error).message }));
+    }
+  };
+  const runDaily = async () => {
+    setRunning('Running…');
+    const r = await api<{ sent: number; demands: number }>('/admin/demand/run', { method: 'POST' }).catch((e: Error) => ({ error: e.message }));
+    setRunning('error' in r ? r.error : `Done: ${r.sent} sellers told about ${r.demands} demands`);
+    load();
+  };
+
+  return (
+    <section className="card flex flex-col gap-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-bold">Demand by area</h2>
+          <p className="text-[13px] text-muted">Searches that found nothing, plus saved alerts, grouped by area. Sellers who work there get one message a day at 10:00 automatically.</p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <button onClick={() => void runDaily()} className="btn-outline min-h-10 px-3.5 text-[13px]">Run daily send now</button>
+          {running && <span className="text-xs text-muted">{running}</span>}
+        </div>
+      </div>
+      {!rows ? (
+        <Spinner />
+      ) : rows.length === 0 ? (
+        <p className="py-4 text-sm text-muted">No unmet demand in this period.</p>
+      ) : (
+        <ul className="flex flex-col">
+          {rows.map((d) => (
+            <li key={d.key} className="flex flex-col gap-2 border-t border-hair py-3 first:border-0 sm:flex-row sm:items-center">
+              <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold', d.liveListings === 0 ? 'bg-saffron-tint text-saffron-text' : 'bg-ok-tint text-ok-text')}>{d.people}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{demandText(d)} <span className="font-normal text-muted">in {d.area}</span></p>
+                <p className="text-xs text-muted">
+                  {d.searches} searches · {d.alerts} alerts · last {timeAgo(d.lastAt)} · {d.liveListings === 0 ? 'no matching listing' : `${d.liveListings} matching live now`}
+                  {d.examples.length > 0 && <> · “{d.examples[0]}”</>}
+                </p>
+                {msg[d.key] && <p className="text-xs font-semibold text-teal-dark">{msg[d.key]}</p>}
+              </div>
+              <span className="flex items-center gap-1 text-xs text-muted"><Users size={14} aria-hidden /> {d.sellersInArea} sellers · {d.toldThisWeek} told</span>
+              <button onClick={() => void send(d)} disabled={d.sellersInArea === 0} className="btn-primary min-h-10 px-3.5 text-[13px]"><Send size={14} aria-hidden /> Send to sellers</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -142,6 +211,8 @@ export default function AdminSearchPage() {
           </div>
         </>
       )}
+
+      <DemandSection days={days} />
 
       <section className="card flex flex-col gap-4 p-5">
         <div>

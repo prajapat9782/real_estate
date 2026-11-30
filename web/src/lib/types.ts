@@ -187,3 +187,29 @@ export interface SearchAlert {
   createdAt: string;
   lastNotifiedAt: string | null;
 }
+
+export interface SellerAreaItem {
+  city: string;
+  /** '' = whole city */
+  locality: string;
+}
+
+/** "N people are looking for X in this area" */
+export interface DemandItem {
+  key: string;
+  city: string;
+  locality: string;
+  listingType: string;
+  category: string;
+  gender: string;
+  people: number;
+  searches: number;
+  alerts: number;
+  budget: number | null;
+  food: boolean;
+  lastAt: string;
+  examples: string[];
+  liveListings: number;
+  sellersInArea?: number;
+  toldThisWeek?: number;
+}

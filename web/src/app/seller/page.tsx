@@ -5,6 +5,7 @@ import { HomeIcon, Info, MoreVertical, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { AreaDemand } from '@/components/AreaDemand';
 import { MarkRentedDialog } from '@/components/dialogs';
 import { RequireAuth } from '@/components/RequireAuth';
 import { cx, EmptyState, IconBadge, Modal, OptionTile, Pill, PhotoPlaceholder, Spinner } from '@/components/ui';
@@ -199,6 +200,7 @@ function Dashboard() {
         ))}
       </div>
       <p className="-mt-3 text-xs text-muted">{t('All listings · all time')}</p>
+      <AreaDemand />
       <div role="tablist" aria-label={t('Status')} className="flex gap-5 overflow-x-auto border-b border-line">
         {([['all', 'All'], ['live', 'Live'], ['review', 'In review'], ['off', 'Off']] as const).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('-mb-px min-h-11 shrink-0 border-b-2 text-sm font-semibold', tab === id ? 'border-teal text-midnight' : 'border-transparent text-muted')}>

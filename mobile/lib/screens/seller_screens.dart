@@ -16,6 +16,7 @@ import '../state/data.dart';
 import '../state/prefs.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/area_demand.dart';
 import '../widgets/ui.dart';
 import 'map_picker.dart';
 import '../i18n/i18n.dart';
@@ -144,6 +145,8 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             ]),
             const SizedBox(height: 6),
             Text('All listings · all time'.tr, style: AppText.body(12, color: AppColors.grey)),
+            const SizedBox(height: 14),
+            const AreaDemandCard(),
             const SizedBox(height: 14),
             Container(
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.line))),
@@ -352,7 +355,9 @@ class _NewPhoto {
 class AddPropertyFlow extends StatefulWidget {
   final String? propertyId;
   final int startStep;
-  const AddPropertyFlow({super.key, this.propertyId, this.startStep = 0});
+  /// From an "N people are looking" message: city, locality, listingType, category, gender, food.
+  final Map<String, String> prefill;
+  const AddPropertyFlow({super.key, this.propertyId, this.startStep = 0, this.prefill = const {}});
   @override
   State<AddPropertyFlow> createState() => _AddPropertyFlowState();
 }
@@ -446,6 +451,15 @@ class _AddPropertyFlowState extends State<AddPropertyFlow> {
       } on ApiException catch (e) {
         if (mounted) showToast(context, e.message);
       }
+    }
+    if (!_isEdit && widget.prefill.isNotEmpty) {
+      final f = widget.prefill;
+      if (f['city'] != null) _city = f['city']!;
+      if (f['locality'] != null) _locality.text = f['locality']!;
+      if (f['listingType'] == 'rent' || f['listingType'] == 'sale') _listingType = f['listingType']!;
+      if (const ['pg', 'hostel', 'room', 'flat', 'house', 'plot'].contains(f['category'])) _category = f['category']!;
+      if (f['gender'] == 'male' || f['gender'] == 'female') _gender = f['gender']!;
+      if (f['food'] == 'true') _food = true;
     }
     if (mounted) setState(() => _loading = false);
   }

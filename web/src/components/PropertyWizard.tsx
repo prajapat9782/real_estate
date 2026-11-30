@@ -44,7 +44,8 @@ function Stepper({ value, onChange, min = 1, max = 6, label }: { value: number; 
 }
 
 /** Add or edit a property in 4 steps: details → photos → price & rules → review. Photos upload after the listing is saved. */
-export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: string; startStep?: number }) {
+/** prefill: from an "N people are looking" message (city, locality, listingType, category, gender, food). */
+export function PropertyWizard({ propertyId, startStep = 0, prefill }: { propertyId?: string; startStep?: number; prefill?: Record<string, string> }) {
   const t = useT();
   const router = useRouter();
   const { user } = useAuth();
@@ -131,6 +132,17 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
   }, [isEdit, propertyId]);
 
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
+
+  useEffect(() => {
+    if (isEdit || !prefill) return;
+    if (prefill.city) setCity(prefill.city);
+    if (prefill.locality) setLocality(prefill.locality);
+    if (prefill.listingType === 'rent' || prefill.listingType === 'sale') setListingType(prefill.listingType);
+    if (prefill.category && TYPES.some(([id]) => id === prefill.category)) setCategory(prefill.category as Category);
+    if (prefill.gender === 'male' || prefill.gender === 'female') setGender(prefill.gender);
+    if (prefill.food === 'true') setFood(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     api<{ suggested: string[]; popular: string[] }>(`/search/tags?city=${city}`)

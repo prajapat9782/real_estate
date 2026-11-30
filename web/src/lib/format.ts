@@ -168,3 +168,22 @@ export const RELAXED_NOTE: Record<string, string> = {
   other_types: 'No exact match. Showing other types of places nearby.',
   any_in_city: 'No exact match. Showing what is available in this city.',
 };
+
+/** "boys PG with food, up to ₹9,000" in the chosen language. */
+export function demandText(d: import('./types').DemandItem, t: T = same): string {
+  const what = d.category ? t(CATEGORY_LABEL[d.category as Category] ?? d.category) : t(d.listingType === 'sale' ? 'Property to buy' : 'Place on rent');
+  const who = d.gender ? `${t(d.gender === 'male' ? 'Boys' : 'Girls')} ` : '';
+  const food = d.food ? ` · ${t('Food included')}` : '';
+  const budget = d.budget ? ` · ${t('Up to {price}', { price: formatPrice(d.budget) })}` : '';
+  return `${who}${what}${food}${budget}`;
+}
+
+/** Add property link already filled in for this demand. */
+export function demandPrefill(d: import('./types').DemandItem): string {
+  const q = new URLSearchParams({ city: d.city, listingType: d.listingType });
+  if (d.locality) q.set('locality', d.locality);
+  if (d.category) q.set('category', d.category);
+  if (d.gender) q.set('gender', d.gender);
+  if (d.food) q.set('food', 'true');
+  return `/seller/new?${q}`;
+}
