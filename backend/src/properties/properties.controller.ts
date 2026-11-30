@@ -25,6 +25,7 @@ import {
   ChangeStatusDto,
   CreatePropertyDto,
   MyListingsQuery,
+  SaveSearchDto,
   SearchPropertiesDto,
   UpdatePropertyDto,
 } from './dto';
@@ -165,5 +166,29 @@ export class PropertiesController {
     @Param('imageId', ParseUUIDPipe) imageId: string,
   ) {
     await this.properties.removeImage(user, id, imageId);
+  }
+}
+
+/** "Tell me when a place like this is listed." Any logged-in user. */
+@ApiTags('Search')
+@ApiBearerAuth()
+@Controller({ path: 'search/alerts', version: '1' })
+export class SearchAlertsController {
+  constructor(private readonly properties: PropertiesService) {}
+
+  @Get()
+  list(@CurrentUser() user: AuthUser) {
+    return this.properties.listSavedSearches(user);
+  }
+
+  @Post()
+  create(@CurrentUser() user: AuthUser, @Body() dto: SaveSearchDto) {
+    return this.properties.saveSearch(user, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.properties.deleteSavedSearch(user, id);
   }
 }

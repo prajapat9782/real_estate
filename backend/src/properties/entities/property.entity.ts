@@ -1,4 +1,6 @@
 import {
+  BeforeInsert,
+  BeforeUpdate,
   Column,
   CreateDateColumn,
   Entity,
@@ -20,6 +22,7 @@ import {
   PropertyStatus,
   Role,
 } from '../../common/enums';
+import { CITIES, REQUIREMENT_LABEL } from '../../meta/cities';
 import { User } from '../../users/user.entity';
 import { PropertyImage } from './property-image.entity';
 
@@ -159,6 +162,25 @@ export class Property {
   @Column({ type: 'smallint', nullable: true })
   noticePeriodDays!: number | null;
 
+  // ----- Seller's words -----
+  /** Free tags typed or picked by the seller, e.g. ["Near Allen", "Separate entry"]. Searchable. */
+  @Column({ type: 'text', array: true, default: '{}' })
+  tags!: string[];
+
+  /** Owner's conditions: documents to bring and house rules (ids from REQUIREMENTS). */
+  @Column({ type: 'text', array: true, default: '{}' })
+  requirements!: string[];
+
+  @Column({ type: 'varchar', length: 300, nullable: true })
+  requirementsNote!: string | null;
+
+  /**
+   * Lower-case text used by search (title, place, landmarks, tags, rules, Hindi city name).
+   * Kept up to date on every save; has a trigram index so spelling mistakes still match.
+   */
+  @Column({ type: 'text', default: '', select: false })
+  searchText!: string;
+
   // ----- Builder -----
   @Column({ type: 'varchar', length: 60, nullable: true })
   reraNumber!: string | null;
@@ -181,4 +203,32 @@ export class Property {
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  refreshSearchText() {
+    this.searchText = buildSearchText(this);
+  }
+}
+
+export function buildSearchText(p: Partial<Property>): string {
+  const city = CITIES.find((c) => c.slug === p.city);
+  return [
+    p.title,
+    p.description,
+    p.locality,
+    p.address,
+    city?.name,
+    city?.nameHi,
+    p.category,
+    ...(p.nearbyLandmarks ?? []),
+    ...(p.tags ?? []),
+    ...(p.requirements ?? []).map((r) => REQUIREMENT_LABEL[r as keyof typeof REQUIREMENT_LABEL] ?? r),
+    p.requirementsNote,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .slice(0, 8000);
 }

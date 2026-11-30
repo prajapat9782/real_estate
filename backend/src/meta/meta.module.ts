@@ -10,7 +10,7 @@ import {
   PropertyCategory,
   SELLER_ROLES,
 } from '../common/enums';
-import { AMENITIES, CITIES } from './cities';
+import { AMENITIES, CITIES, REQUIREMENTS } from './cities';
 
 /** Static data the apps need to build forms and filters. Cache it on the client. */
 @ApiTags('Meta')
@@ -34,6 +34,7 @@ export class MetaController {
       priceUnits: Object.values(PriceUnit),
       sellerTypes: SELLER_ROLES,
       amenities: AMENITIES,
+      requirements: REQUIREMENTS,
     };
   }
 

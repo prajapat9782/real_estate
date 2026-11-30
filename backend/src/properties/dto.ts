@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  IsObject,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -30,7 +31,7 @@ import {
   SELLER_ROLES,
 } from '../common/enums';
 import { PaginationQuery } from '../common/pagination';
-import { AMENITIES, CITIES } from '../meta/cities';
+import { AMENITIES, CITIES, REQUIREMENTS } from '../meta/cities';
 
 const CITY_SLUGS = CITIES.map((c) => c.slug);
 const queryBool = ({ value }: { value: unknown }) =>
@@ -93,6 +94,17 @@ export class CreatePropertyDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(0) @Max(365) noticePeriodDays?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(60) reraNumber?: string;
+
+  @ApiPropertyOptional({ type: [String], example: ['Near Allen', 'Separate entry'], description: 'Up to 10 short tags that help buyers find the listing' })
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @Length(2, 30, { each: true })
+  @Matches(/^[\p{L}\p{M}\p{N} &().,'\/+-]+$/u, { each: true, message: 'Tags can have letters, numbers and spaces only' })
+  tags?: string[];
+
+  @ApiPropertyOptional({ type: [String], enum: REQUIREMENTS, description: "Owner's requirements: documents and house rules" })
+  @IsOptional() @IsArray() @IsIn(REQUIREMENTS as readonly string[], { each: true })
+  requirements?: string[];
+
+  @ApiPropertyOptional({ example: 'Local guardian must be in Kota' }) @IsOptional() @IsString() @MaxLength(300) requirementsNote?: string;
 }
 
 export class UpdatePropertyDto extends PartialType(OmitType(CreatePropertyDto, ['postedAs'] as const)) {}
@@ -155,6 +167,25 @@ export class SearchPropertiesDto extends PaginationQuery {
   @ApiPropertyOptional({ default: 5 }) @IsOptional() @Type(() => Number) @IsNumber() @Min(0.1) @Max(50) radiusKm?: number;
 
   @ApiPropertyOptional({ enum: SearchSort, default: SearchSort.NEWEST }) @IsOptional() @IsEnum(SearchSort) sort?: SearchSort;
+
+  @ApiPropertyOptional({ description: 'Comma separated amenity ids, all must be present', example: 'wifi,ac' })
+  @IsOptional() @Transform(queryList) @IsArray() @IsIn(AMENITIES as readonly string[], { each: true })
+  amenities?: string[];
+
+  @ApiPropertyOptional({ description: 'true = never relax the search and do not log it (used for live result counts)' })
+  @IsOptional() @Transform(queryBool) @IsBoolean() exact?: boolean;
+}
+
+/** Search params an alert may keep. */
+export const ALERT_PARAMS = [
+  'q', 'listingType', 'categories', 'city', 'maxPrice', 'gender', 'foodIncluded', 'noBrokerage', 'lat', 'lng', 'radiusKm', 'near',
+];
+
+export class SaveSearchDto {
+  @ApiProperty({ example: { q: 'boys pg talwandi', city: 'kota', maxPrice: '8000' }, description: 'Same params as GET /properties' })
+  @IsObject() params!: Record<string, string>;
+
+  @ApiProperty({ example: 'Boys PG in Talwandi under ₹8,000' }) @IsString() @Length(2, 120) label!: string;
 }
 
 export class MyListingsQuery extends PaginationQuery {

@@ -117,9 +117,14 @@ const created = await api('POST', '/properties', {
     listingType: 'rent', category: 'room', title: 'Smoke test room near Talwandi circle',
     city: 'kota', locality: 'Talwandi', lat: 25.141, lng: 75.843,
     price: 5000, priceUnit: 'per_month', deposit: 5000, furnishing: 'semi', amenities: ['wifi'],
+    tags: ['Near Allen Samyak', '  separate   entry ', 'Separate Entry'],
+    requirements: ['id_proof', 'local_guardian'], requirementsNote: 'Guardian must live in Kota',
   },
 });
 assert.equal(created.status, 'pending');
+assert.deepEqual(created.tags, ['Near Allen Samyak', 'separate entry'], 'tags trimmed and de-duplicated');
+assert.deepEqual(created.requirements, ['id_proof', 'local_guardian']);
+await api('POST', '/properties', { token: seller, expect: 400, body: { ...created, requirements: ['bribe'] } });
 step(`seller posts listing → pending (#${created.listingNo})`);
 
 const jpeg = await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#3366cc' } })
@@ -144,6 +149,9 @@ step('cannot pause before approval');
 
 // ---------- Admin ----------
 const admin = (await login(process.env.ADMIN_PHONE ?? '9999999999')).accessToken;
+// Someone else asks to be told about rooms like this one (before it is approved)
+const alert = await api('POST', '/search/alerts', { token: admin, expect: 201, body: { label: 'Room near Allen', params: { q: 'room allen', city: 'kota', bogus: 'x' } } });
+assert.equal(alert.params.bogus, undefined, 'unknown params dropped');
 await api('GET', '/admin/properties', { token: seller, expect: 403 });
 const queue = await api('GET', '/admin/properties?status=pending', { token: admin });
 assert.ok(queue.items.some((p) => p.id === created.id && p.seller.phone));
@@ -153,6 +161,36 @@ const again = await api('GET', `/properties/${created.id}`, { token: seller });
 assert.equal(again.status, 'pending');
 await api('POST', `/admin/properties/${created.id}/approve`, { token: admin, expect: 201 });
 step('admin queue → reject → seller edits → back to pending → approve');
+
+const adminInbox = await api('GET', '/notifications', { token: admin });
+assert.ok(adminInbox.items.some((n) => n.type === 'search_alert' && n.data.propertyId === created.id), 'alert fired on approval');
+await api('DELETE', `/search/alerts/${alert.id}`, { token: admin, expect: 204 });
+step('search alert notifies a matching buyer when a listing goes live');
+
+const typed = await api('GET', `/properties?q=${encodeURIComponent('room talwndi wifi under 6k separate entry')}`);
+assert.ok(typed.items.some((p) => p.id === created.id), 'typed search with spelling mistake and tag finds it');
+assert.equal(typed.understood.maxPrice, 6000);
+assert.deepEqual(typed.understood.categories, ['room']);
+const byRule = await api('GET', `/properties?q=${encodeURIComponent('local guardian')}&city=kota`);
+assert.ok(byRule.items.some((p) => p.id === created.id), "owner's requirements are searchable");
+const relaxed = await api('GET', `/properties?q=${encodeURIComponent('room kota qwertyzz')}`);
+assert.ok(relaxed.total > 0 && relaxed.relaxed, 'unknown word relaxes instead of empty');
+const exact = await api('GET', `/properties?q=${encodeURIComponent('room kota qwertyzz')}&exact=true`);
+assert.equal(exact.total, 0);
+const sugg = await api('GET', '/search/suggest?q=tal&city=kota');
+assert.ok(sugg.some((x) => x.text === 'Talwandi'));
+const tags = await api('GET', '/search/tags?city=kota');
+assert.ok(tags.suggested.includes('Near Allen Samyak') && tags.popular.includes('separate entry'));
+step('smart search: Hinglish words, typo, tags, rules, relaxing, autocomplete, tag list');
+
+await api('GET', '/admin/search/insights', { token: seller, expect: 403 });
+const insights = await api('GET', '/admin/search/insights', { token: admin });
+assert.ok(insights.searches > 0 && Array.isArray(insights.zeroResults));
+const kw = await api('POST', '/admin/search/keywords', { token: admin, expect: 201, body: { keyword: 'Chhota Kamra', kind: 'category', value: 'room' } });
+const viaNew = await api('GET', `/properties?q=${encodeURIComponent('chhota kamra')}&city=kota`);
+assert.deepEqual(viaNew.understood.categories, ['room'], 'new admin keyword used right away');
+await api('DELETE', `/admin/search/keywords/${kw.id}`, { token: admin, expect: 204 });
+step('admin: search insights and keyword dictionary');
 
 const inbox = await api('GET', '/notifications', { token: seller });
 assert.ok(inbox.items.some((n) => n.type === 'listing_rejected') && inbox.items.some((n) => n.type === 'listing_approved'));

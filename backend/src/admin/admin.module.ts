@@ -140,6 +140,8 @@ export class AdminService {
       body: `"${p.title}" is now live`,
       data: { type: 'listing_approved', propertyId: p.id },
     });
+    // Buyers who asked to be told about places like this one
+    await this.propertiesService.notifySavedSearches(id).catch(() => 0);
     return { id, status: PropertyStatus.ACTIVE };
   }
 
