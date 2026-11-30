@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAppData, useT } from '@/lib/app-data';
 import { useAuth } from '@/lib/auth';
-import { AMENITY_LABEL, CATEGORY_LABEL, formatPrice, SELLER_LABEL } from '@/lib/format';
+import { AMENITY_LABEL, CATEGORY_LABEL, formatPrice, REQUIREMENT_LABEL, REQUIREMENTS, SELLER_LABEL } from '@/lib/format';
 import type { Category, Property, PropertyImage, Role } from '@/lib/types';
 import { SubmittedDialog } from './dialogs';
 import { CheckTile, Chip, cx, Pill, PhotoPlaceholder, Segmented, StepBar, Switch } from './ui';
@@ -84,6 +84,12 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
   const [negotiable, setNegotiable] = useState(false);
   const [furnishing, setFurnishing] = useState<'fully' | 'semi' | 'unfurnished'>('semi');
   const [amenities, setAmenities] = useState<string[]>([]);
+  // seller's words
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
+  const [tagIdeas, setTagIdeas] = useState<string[]>([]);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [reqNote, setReqNote] = useState('');
 
   const isPg = category === 'pg' || category === 'hostel';
   const isRent = listingType === 'rent';
@@ -116,12 +122,28 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
         setNegotiable(p.priceNegotiable);
         setFurnishing(p.furnishing ?? 'semi');
         setAmenities(p.amenities);
+        setTags(p.tags ?? []);
+        setRequirements(p.requirements ?? []);
+        setReqNote(p.requirementsNote ?? '');
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
   }, [isEdit, propertyId]);
 
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
+
+  useEffect(() => {
+    api<{ suggested: string[]; popular: string[] }>(`/search/tags?city=${city}`)
+      .then((r) => setTagIdeas([...new Set([...r.suggested, ...r.popular])]))
+      .catch(() => setTagIdeas([]));
+  }, [city]);
+  const addTag = (raw: string) => {
+    const tag = raw.replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (tag.length < 2 || tags.length >= 10 || tags.some((x) => x.toLowerCase() === tag.toLowerCase())) return;
+    setTags([...tags, tag]);
+    setTagInput('');
+  };
+  const toggleReq = (id: string) => setRequirements((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   const validate = (s: number): string | null => {
     if (s === 0) {
@@ -189,6 +211,9 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
     priceNegotiable: negotiable,
     furnishing,
     amenities,
+    tags,
+    requirements,
+    requirementsNote: reqNote.trim(),
     ...(!isPg && category !== 'plot' ? { bhk } : {}),
     ...(isRent ? { genderPreference: gender } : {}),
     ...(isPg ? { sharing, foodIncluded: food } : {}),
@@ -293,6 +318,42 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
             <label htmlFor="w-desc" className="label">{t('Description')}{' '}<span className="font-normal text-muted">{t('(optional)')}</span></label>
             <textarea id="w-desc" className="input min-h-28" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('Rooms, rules, what is nearby…')} />
           </div>
+          <div className="flex flex-col gap-2.5">
+            <div>
+              <label htmlFor="w-tag" className="label">{t('Tags')}{' '}<span className="font-normal text-muted">{t('(optional)')}</span></label>
+              <p className="-mt-1 text-xs text-muted">{t('Words buyers search for: nearby coaching, metro, separate entry… Up to 10.')}</p>
+            </div>
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <span key={tag} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-teal px-3 text-[13px] font-semibold text-white">
+                    {t(tag)}
+                    <button type="button" aria-label={t('Remove tag {name}', { name: tag })} onClick={() => setTags(tags.filter((x) => x !== tag))} className="-mr-1 flex size-6 items-center justify-center rounded-full hover:bg-white/20"><X size={13} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input
+                id="w-tag"
+                className="input"
+                maxLength={30}
+                value={tagInput}
+                disabled={tags.length >= 10}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(tagInput); } }}
+                placeholder={t('Type a tag and press Enter')}
+              />
+              <button type="button" onClick={() => addTag(tagInput)} disabled={tagInput.trim().length < 2 || tags.length >= 10} className="btn-outline shrink-0 px-4"><Plus size={16} aria-hidden /> {t('Add')}</button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tagIdeas.filter((x) => !tags.some((y) => y.toLowerCase() === x.toLowerCase())).slice(0, 14).map((x) => (
+                <button key={x} type="button" disabled={tags.length >= 10} onClick={() => addTag(x)} className="inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-line-2 px-3 text-xs font-semibold text-ink-2 hover:border-teal hover:text-teal-dark disabled:opacity-40">
+                  <Plus size={12} aria-hidden /> {t(x)}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -378,6 +439,28 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
               ))}
             </div>
           </div>
+          <div className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+            <div>
+              <p className="text-[15px] font-semibold">{t("Owner's requirements")}</p>
+              <p className="text-xs text-muted">{t('Documents and rules a tenant must follow. Buyers see these before they call.')}</p>
+            </div>
+            {(['docs', 'rules'] as const).map((g) => (
+              <div key={g}>
+                <p className="section-label mb-2">{t(g === 'docs' ? 'Documents' : 'House rules')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {REQUIREMENTS.filter((r) => r.group === g).map((r) => (
+                    <button key={r.id} type="button" aria-pressed={requirements.includes(r.id)} onClick={() => toggleReq(r.id)} className={cx('inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold', requirements.includes(r.id) ? 'border-saffron bg-saffron-tint text-saffron-text' : 'border-line-2')}>
+                      {requirements.includes(r.id) && <Check size={14} aria-hidden />} {t(r.label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div>
+              <label htmlFor="w-req" className="label">{t('Anything else?')}{' '}<span className="font-normal text-muted">{t('(optional)')}</span></label>
+              <textarea id="w-req" className="input min-h-20" maxLength={300} value={reqNote} onChange={(e) => setReqNote(e.target.value)} placeholder={t('e.g. Local guardian must live in the city')} />
+            </div>
+          </div>
         </div>
       )}
 
@@ -409,6 +492,8 @@ export function PropertyWizard({ propertyId, startStep = 0 }: { propertyId?: str
               ['Photos', t('{n} photos · cover set', { n: existing.length + files.length }), 1],
               ['Price', `${formatPrice(Number(price) || 0)}${!isRent ? '' : isPg ? t('/bed') : t('/month')}${Number(deposit) ? ` · ${t('deposit {amount}', { amount: formatPrice(Number(deposit)) })}` : ''}`, 2],
               ['Rules', [isPg && t('{n} per room', { n: sharing }), isRent && gender !== 'any' && t(gender === 'male' ? 'boys' : 'girls'), isPg && food && t('food included'), t('{n} amenities', { n: amenities.length })].filter(Boolean).join(' · '), 2],
+              ['Tags', tags.length ? tags.map((x) => t(x)).join(' · ') : t('None'), 0],
+              ["Owner's requirements", requirements.length ? requirements.map((r) => t(REQUIREMENT_LABEL[r] ?? r)).join(' · ') : t('None'), 2],
             ] as [string, string, number][]).map(([l, v, s], i, arr) => (
               <div key={l} className={cx('flex min-h-14 items-center gap-3', i < arr.length - 1 && 'border-b border-hair')}>
                 <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-teal text-white"><Check size={13} strokeWidth={3} aria-hidden /></span>

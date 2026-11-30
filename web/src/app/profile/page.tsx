@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, ChevronRight, FileText, GraduationCap, Headphones, HomeIcon, Languages, MessageCircle, Pencil } from 'lucide-react';
+import { Bell, BellRing, ChevronRight, FileText, GraduationCap, Headphones, HomeIcon, Languages, MessageCircle, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { DeleteAccountDialog, LanguageDialog, LogoutDialog } from '@/components/dialogs';
@@ -89,7 +89,8 @@ function ProfileView() {
       <section>
         <span className="section-label">{t('Activity')}</span>
         <Row icon={MessageCircle} label={t('My enquiries')} href="/enquiries" />
-        <Row icon={Bell} label={t('Notifications')} value={unread ? `${unread} new` : null} href="/notifications" />
+        <Row icon={BellRing} label={t('My alerts')} href="/alerts" />
+        <Row icon={Bell} label={t('Notifications')} value={unread ? t('{n} new', { n: unread }) : null} href="/notifications" />
         {!user.isSeller && <Row icon={HomeIcon} label={t('List your property')} href="/seller" />}
       </section>
 

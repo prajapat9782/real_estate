@@ -109,6 +109,7 @@ function useCount(draft: URLSearchParams) {
     const t = setTimeout(() => {
       const q = new URLSearchParams(key);
       q.set('limit', '1');
+      q.set('exact', 'true'); // live count: no relaxing, not logged
       q.delete('page');
       api<{ total: number }>(`/properties?${q}`).then((r) => setCount(r.total)).catch(() => setCount(null));
     }, 250);

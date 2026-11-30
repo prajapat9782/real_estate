@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ExternalLink, Map as MapIcon, MapPin, ShieldAlert } from 'lucide-react';
+import { Check, ChevronLeft, ClipboardList, ExternalLink, FileText, Map as MapIcon, MapPin, ShieldAlert, Tag } from 'lucide-react';
 import { getT } from '@/lib/i18n/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -7,7 +7,7 @@ import { Gallery } from '@/components/Gallery';
 import { PropertyActions, ViewTracker } from '@/components/PropertyActions';
 import { Pill } from '@/components/ui';
 import { ApiError, serverGet } from '@/lib/api';
-import { AMENITY_LABEL, CATEGORY_LABEL, cityName, formatPrice, priceSuffix, SELLER_LABEL, shortSpecs } from '@/lib/format';
+import { AMENITY_LABEL, CATEGORY_LABEL, REQUIREMENTS, cityName, formatPrice, priceSuffix, SELLER_LABEL, shortSpecs } from '@/lib/format';
 import type { Property } from '@/lib/types';
 
 async function load(id: string): Promise<Property> {
@@ -102,6 +102,49 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                   </span>
                 ))}
               </div>
+            </section>
+          )}
+
+          {p.tags?.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold">{t('Highlights')}</h2>
+              <div className="flex flex-wrap gap-2">
+                {p.tags.map((tag) => (
+                  <span key={tag} className="flex items-center gap-1.5 rounded-full border border-teal-line bg-teal-soft px-3 py-1.5 text-sm font-medium text-teal-deep">
+                    <Tag size={14} aria-hidden /> {t(tag)}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {(p.requirements?.length > 0 || p.requirementsNote) && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-line p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-9 items-center justify-center rounded-[10px] bg-saffron-tint text-saffron-text"><ClipboardList size={18} aria-hidden /></span>
+                <div>
+                  <h2 className="text-base font-semibold">{t("Owner's requirements")}</h2>
+                  <p className="text-xs text-muted">{t('Keep these ready before your visit')}</p>
+                </div>
+              </div>
+              {(['docs', 'rules'] as const).map((g) => {
+                const list = REQUIREMENTS.filter((r) => r.group === g && p.requirements.includes(r.id));
+                if (!list.length) return null;
+                return (
+                  <div key={g}>
+                    <p className="section-label mb-1.5">{t(g === 'docs' ? 'Documents' : 'House rules')}</p>
+                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                      {list.map((r) => (
+                        <li key={r.id} className="flex items-center gap-2 text-sm text-ink-2">
+                          {g === 'docs' ? <FileText size={15} className="shrink-0 text-teal" aria-hidden /> : <Check size={15} className="shrink-0 text-teal" aria-hidden />}
+                          {t(r.label)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+              {p.requirementsNote && <p className="rounded-xl bg-ground p-3 text-sm text-ink-2">{p.requirementsNote}</p>}
             </section>
           )}
 

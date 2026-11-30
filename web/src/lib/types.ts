@@ -58,6 +58,9 @@ export interface Property {
   lockInMonths: number | null;
   noticePeriodDays: number | null;
   reraNumber: string | null;
+  tags: string[];
+  requirements: string[];
+  requirementsNote: string | null;
   postedAs: Role;
   sellerVerified: boolean;
   images: PropertyImage[];
@@ -143,4 +146,44 @@ export interface AppNotification {
 export interface SupportInfo {
   phone: string;
   whatsapp: string;
+}
+
+/** What the search box understood from the typed words. */
+export interface Understood {
+  categories?: string[];
+  listingType?: 'rent' | 'sale';
+  gender?: 'male' | 'female';
+  foodIncluded?: boolean;
+  furnishing?: string;
+  amenities?: string[];
+  city?: string;
+  bhk?: number[];
+  minPrice?: number;
+  maxPrice?: number;
+  noBrokerage?: boolean;
+  ownerOnly?: boolean;
+  verifiedOnly?: boolean;
+  sort?: string;
+  words: string[];
+}
+
+export type Relaxed = 'some_words' | 'without_words' | 'fewer_filters' | 'wider_area' | 'higher_budget' | 'other_types' | 'any_in_city';
+
+export interface SearchResult extends Paginated<Property> {
+  understood?: Understood;
+  relaxed: Relaxed | null;
+}
+
+export interface Suggestion {
+  text: string;
+  kind: 'locality' | 'landmark' | 'popular' | 'tag';
+  city?: string;
+}
+
+export interface SearchAlert {
+  id: string;
+  label: string;
+  params: Record<string, string>;
+  createdAt: string;
+  lastNotifiedAt: string | null;
 }

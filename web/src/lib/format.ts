@@ -115,3 +115,56 @@ export function initials(name: string | null, phone: string): string {
   if (!parts.length) return phone.slice(-2);
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
+
+/** Owner's requirements: documents to bring and house rules. */
+export const REQUIREMENTS: { id: string; label: string; group: 'docs' | 'rules' }[] = [
+  { id: 'id_proof', label: 'ID proof (Aadhaar)', group: 'docs' },
+  { id: 'college_id', label: 'College / coaching ID', group: 'docs' },
+  { id: 'police_verification', label: 'Police verification', group: 'docs' },
+  { id: 'local_guardian', label: 'Local guardian details', group: 'docs' },
+  { id: 'parents_visit', label: 'Parents must visit once', group: 'docs' },
+  { id: 'rent_agreement', label: 'Rent agreement', group: 'docs' },
+  { id: 'passport_photos', label: 'Passport size photos', group: 'docs' },
+  { id: 'advance_rent', label: 'Advance rent', group: 'docs' },
+  { id: 'veg_only', label: 'Veg food only', group: 'rules' },
+  { id: 'no_smoking', label: 'No smoking', group: 'rules' },
+  { id: 'no_alcohol', label: 'No alcohol', group: 'rules' },
+  { id: 'no_night_visitors', label: 'No visitors at night', group: 'rules' },
+  { id: 'students_only', label: 'Students only', group: 'rules' },
+  { id: 'working_only', label: 'Working people only', group: 'rules' },
+  { id: 'family_only', label: 'Family only', group: 'rules' },
+];
+export const REQUIREMENT_LABEL: Record<string, string> = Object.fromEntries(REQUIREMENTS.map((r) => [r.id, r.label]));
+
+/** Short chips for "what we understood from your search". */
+export function understoodChips(u: import('./types').Understood | undefined, t: T = same): string[] {
+  if (!u) return [];
+  const out: string[] = [];
+  if (u.listingType) out.push(t(u.listingType === 'rent' ? 'Rent' : 'Buy'));
+  u.categories?.forEach((c) => out.push(t(CATEGORY_LABEL[c as Category] ?? c)));
+  u.bhk?.forEach((b) => out.push(`${b} BHK`));
+  if (u.gender) out.push(t(u.gender === 'male' ? 'Boys' : 'Girls'));
+  if (u.city) out.push(cityName(u.city, t));
+  if (u.maxPrice) out.push(t('Up to {price}', { price: formatPrice(u.maxPrice) }));
+  if (u.minPrice) out.push(t('From {price}', { price: formatPrice(u.minPrice) }));
+  if (u.foodIncluded) out.push(t('Food included'));
+  if (u.furnishing) out.push(t(u.furnishing === 'fully' ? 'Furnished' : u.furnishing === 'semi' ? 'Semi-furnished' : 'Unfurnished'));
+  u.amenities?.forEach((a) => out.push(t(AMENITY_LABEL[a] ?? a)));
+  if (u.noBrokerage) out.push(t('No brokerage'));
+  if (u.ownerOnly) out.push(t('Direct owner'));
+  if (u.verifiedOnly) out.push(t('Verified'));
+  if (u.sort === 'price_asc') out.push(t('Cheapest first'));
+  u.words?.forEach((w) => out.push(`“${w}”`));
+  return out;
+}
+
+/** Message shown above results when the exact search found nothing. */
+export const RELAXED_NOTE: Record<string, string> = {
+  some_words: 'No exact match. Showing places that match some of your words.',
+  without_words: 'No exact match for your words. Showing places with your filters.',
+  fewer_filters: 'No exact match. Showing similar places with fewer filters.',
+  wider_area: 'Nothing that close. Showing places a little further away.',
+  higher_budget: 'Nothing in your budget yet. Showing the closest prices.',
+  other_types: 'No exact match. Showing other types of places nearby.',
+  any_in_city: 'No exact match. Showing what is available in this city.',
+};

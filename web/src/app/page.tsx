@@ -2,10 +2,10 @@
 
 import { ChevronDown, ChevronRight, GraduationCap, Lock, MapPin, Search, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { CityDialog } from '@/components/dialogs';
 import { PropertyCard } from '@/components/PropertyCard';
+import { SearchBox } from '@/components/SearchBar';
 import { EmptyState, Pill, Segmented, Spinner } from '@/components/ui';
 import { api, toQuery } from '@/lib/api';
 import { useAppData, useT } from '@/lib/app-data';
@@ -18,9 +18,7 @@ export default function HomePage() {
   const t = useT();
   const { user } = useAuth();
   const { cities, city, coaching } = useAppData();
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>('rent');
-  const [q, setQ] = useState('');
   const [cityOpen, setCityOpen] = useState(false);
   const [items, setItems] = useState<Property[] | null>(null);
   const cityLabel = t(cities.find((c) => c.slug === city)?.name ?? cityName(city));
@@ -32,10 +30,6 @@ export default function HomePage() {
       .catch(() => setItems([]));
   }, [city, mode]);
 
-  const search = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    router.push(`/search${toQuery({ ...modeQuery(mode), city, q: q.trim() || undefined })}`);
-  };
   const nearHref = coaching
     ? `/search${toQuery({ ...modeQuery(mode), city, lat: coaching.lat, lng: coaching.lng, radiusKm: 5, sort: 'distance', near: coaching.name })}`
     : '/coaching';
@@ -62,17 +56,12 @@ export default function HomePage() {
           <p className="max-w-lg text-base leading-relaxed text-muted md:text-[17px]">
             {t('PGs, hostels, rooms and flats in Kota, Jaipur, Sikar, Ajmer and Delhi. Every listing is checked by our team.')}
           </p>
-          <form onSubmit={search} className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
+          <div className="flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3 shadow-[0_12px_32px_rgba(17,24,39,0.06)]">
             <Segmented<Mode> label={t('Looking for')} options={[['rent', 'Rent'], ['pg', 'PG / Hostel'], ['buy', 'Buy']]} value={mode} onChange={setMode} />
-            <div className="flex items-center gap-2 rounded-[14px] bg-fill py-1.5 pr-1.5 pl-4">
-              <Search size={19} className="shrink-0 text-muted" aria-hidden />
-              <label htmlFor="home-q" className="sr-only">
-                {t('Search')}
-              </label>
-              <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Locality, landmark or coaching')} className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-muted" />
-              <button className="btn-primary min-h-11 px-5">{t('Search')}</button>
-            </div>
-          </form>
+            <Suspense>
+              <SearchBox action="/search" extraParams={{ ...modeQuery(mode), city }} />
+            </Suspense>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4">
