@@ -1,6 +1,6 @@
-# RoomSetu: Property app (students aur shift hone waalon ke liye)
+# Propzy: Property app (students aur shift hone waalon ke liye)
 
-> "RoomSetu" sirf placeholder naam hai. Final naam badalne ke liye: web mein `NEXT_PUBLIC_APP_NAME`, mobile mein `--dart-define=APP_NAME=...`, aur Android/iOS ka display name.
+> App ka naam **Propzy** hai (app ID `app.propzy`). Naam badalna ho to: web mein `NEXT_PUBLIC_APP_NAME`, mobile mein `--dart-define=APP_NAME=...` aur Android `android:label` / iOS `CFBundleDisplayName`.
 
 | Folder | Kya hai | Tech |
 |---|---|---|
@@ -113,7 +113,7 @@ Steps:
 
 App jab khuli ho to `flutter_local_notifications` se normal notification dikhti hai (Android aur iPhone dono par, "Updates" channel, safed ghar wala icon). Notification tap karne par seedha sahi screen khulti hai: listing approve/reject → My listings, search alert → property, area demand → Add property pehle se bhara hua.
 
-Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se Android channel `roomsetu_updates` aur iOS sound ke saath bhejta hai.
+Device ko uske Firebase Installation ID (FID) se pehchana jaata hai, jo app `onRegistered` se leti hai. Backend `sendEachForMulticast({ fids })` se Android channel `propzy_updates` aur iOS sound ke saath bhejta hai.
 
 ## 4. API ka overview (`/api/v1`)
 

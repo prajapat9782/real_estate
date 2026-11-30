@@ -789,7 +789,7 @@ class _MapScreenState extends State<MapScreen> {
           mapController: _map,
           options: MapOptions(initialCenter: center, initialZoom: 14, onTap: (_, _) => setState(() => _sel = null)),
           children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'in.roomsetu.property_app'),
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'app.propzy'),
             if (_f.lat != null)
               CircleLayer(circles: [
                 CircleMarker(

@@ -537,7 +537,7 @@ class _MarkRentedSheetState extends State<_MarkRentedSheet> {
           const SizedBox(height: 18),
           Text((_rent ? 'Where did you find them?' : 'Who bought it?').tr, style: AppText.body(13, weight: FontWeight.w600, color: AppColors.label)),
           const SizedBox(height: 8),
-          OptionTile(title: 'Through RoomSetu'.tr, selected: _where == 'app', minHeight: 54, onTap: () => setState(() => _where = 'app')),
+          OptionTile(title: 'Through Propzy'.tr, selected: _where == 'app', minHeight: 54, onTap: () => setState(() => _where = 'app')),
           const SizedBox(height: 8),
           OptionTile(title: 'Somewhere else'.tr, selected: _where == 'other', minHeight: 54, onTap: () => setState(() => _where = 'other')),
           const SizedBox(height: 18),

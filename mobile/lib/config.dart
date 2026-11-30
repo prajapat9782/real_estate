@@ -5,7 +5,7 @@ import 'dart:io' show Platform;
 ///   flutter build apk --dart-define=API_URL=https://api.yourdomain.in/api/v1
 class AppConfig {
   static const _apiUrlFromEnv = String.fromEnvironment('API_URL');
-  static const appName = String.fromEnvironment('APP_NAME', defaultValue: 'RoomSetu');
+  static const appName = String.fromEnvironment('APP_NAME', defaultValue: 'Propzy');
 
   static String get apiUrl {
     if (_apiUrlFromEnv.isNotEmpty) return _apiUrlFromEnv;

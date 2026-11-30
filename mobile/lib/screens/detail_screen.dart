@@ -126,7 +126,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       CircleIconButton(Icons.arrow_back_ios_new_rounded, tooltip: 'Back'.tr, shadow: true, onPressed: () => context.pop()),
                       const Spacer(),
                       CircleIconButton(Icons.ios_share_rounded, tooltip: 'Share'.tr, shadow: true, onPressed: () {
-                        final text = 'Check this place on RoomSetu: ${p.title}, ${p.locality} (#${p.listingNo})';
+                        final text = 'Check this place on Propzy: ${p.title}, ${p.locality} (#${p.listingNo})';
                         launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
                       }),
                       const SizedBox(width: 8),

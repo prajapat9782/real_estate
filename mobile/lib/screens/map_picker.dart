@@ -34,7 +34,7 @@ class _MapPickerState extends State<_MapPicker> {
               onPositionChanged: (pos, _) => _center = pos.center,
             ),
             children: [
-              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'in.roomsetu.property_app'),
+              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'app.propzy'),
               SimpleAttributionWidget(source: Text('OpenStreetMap contributors'.tr)),
             ],
           ),

@@ -288,7 +288,7 @@ export function MarkRentedDialog({ p, open, onClose, onDone }: { p: Property; op
           <p className="text-sm leading-relaxed text-muted">{t('{title} will be hidden from search. You can make it live again any time.', { title: p.title })}</p>
         </div>
         <p className="text-[13px] font-semibold text-ink-2">{t(rent ? 'Where did you find them?' : 'Who bought it?')}</p>
-        <OptionTile title={t('Through RoomSetu')} selected={where === 'app'} onClick={() => setWhere('app')} />
+        <OptionTile title={t('Through Propzy')} selected={where === 'app'} onClick={() => setWhere('app')} />
         <OptionTile title={t('Somewhere else')} selected={where === 'other'} onClick={() => setWhere('other')} />
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="grid grid-cols-2 gap-2.5">

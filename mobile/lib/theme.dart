@@ -1,7 +1,7 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Midnight + Teal + Saffron theme (design canvas "RoomSetu App Screens").
+/// Midnight + Teal + Saffron theme (design canvas "Propzy App Screens").
 ///
 /// Rules: midnight = the one main action per screen, teal = brand / selected / links,
 /// saffron = small highlights (always with dark text), red only for delete.

@@ -50,7 +50,7 @@ class PushService {
   /// Shows FCM messages while the app is open: Android and iOS do not show them by themselves.
   final _local = FlutterLocalNotificationsPlugin();
   static const _channel = AndroidNotificationChannel(
-    'roomsetu_updates', // same id the backend sends to and MainActivity creates
+    'propzy_updates', // same id the backend sends to and MainActivity creates
     'Updates',
     description: 'Listing approved, places you asked about, demand in your area',
     importance: Importance.high,
