@@ -88,6 +88,7 @@ export class NotificationsService implements OnModuleInit {
   async registerDevice(userId: string, token: string, platform: DevicePlatform) {
     // A token belongs to one device; if another user logs in on it, move it to them.
     await this.tokens.upsert({ userId, token, platform }, { conflictPaths: ['token'] });
+    this.logger.log(`Device saved for push: user ${userId} (${platform}, ${token.slice(0, 12)}…)`);
   }
 
   async removeDevice(userId: string, token: string) {

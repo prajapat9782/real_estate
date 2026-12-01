@@ -14,13 +14,15 @@ import '../api/api_client.dart';
 /// Needs android/app/google-services.json and ios/Runner/GoogleService-Info.plist (kept out of git).
 /// Without them Firebase init fails quietly and the app works without push notifications.
 ///
-/// The device is identified by its Firebase Installation ID (FID), delivered by [FirebaseMessaging.onRegistered].
-/// The backend sends to FIDs with firebase-admin `sendEachForMulticast({ fids })`.
+/// The phone is identified by its FCM registration token (getToken / onTokenRefresh), saved on the
+/// backend at login. Every step logs with "[push]" so problems show in the `flutter run` console.
 class PushService {
   bool _enabled = false;
   String? _fid;
   ApiClient? _api;
   StreamSubscription<String>? _sub;
+
+  /// The FCM registration token (backend also accepts Firebase installation ids).
 
   /// Tap on a notification → open this route (e.g. /seller for listing approved).
   /// A tap that started the app arrives before the router exists, so it waits here until this is set.
@@ -126,30 +128,80 @@ class PushService {
     try {
       // Never block app start on Firebase (no config yet, slow network, etc.).
       await Firebase.initializeApp().timeout(const Duration(seconds: 5));
-      final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission().timeout(const Duration(seconds: 10));
-      // While the app is open we show our own local notification (both platforms), so iOS must not show a second one
-      await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false);
+    } catch (e) {
+      debugPrint('[push] disabled, Firebase did not start: $e');
+      return;
+    }
+    final messaging = FirebaseMessaging.instance;
+    _enabled = true;
+
+    // Listen first, so nothing that arrives while the permission dialog is open is missed.
+    // ignore: deprecated_member_use
+    _sub = messaging.onTokenRefresh.listen((t) {
+      debugPrint('[push] token refreshed');
+      _gotToken(t);
+    });
+    FirebaseMessaging.onMessage.listen((m) {
+      unawaited(_showLocal(m));
+      onForegroundMessage?.call();
+    });
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleOpen);
+
+    try {
       await _initLocal();
-      _enabled = true;
-      FirebaseMessaging.onMessage.listen((m) {
-        unawaited(_showLocal(m));
-        onForegroundMessage?.call();
-      });
-
-      // Fires on first registration and whenever the FID changes.
-      _sub = messaging.onRegistered.listen((fid) {
-        _fid = fid;
-        final api = _api;
-        if (api != null) unawaited(_send(api));
-      });
-
-      FirebaseMessaging.onMessageOpenedApp.listen(_handleOpen);
+      // While the app is open we show our own local notification, so iOS must not show a second one
+      await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: true, sound: false);
       final initial = await messaging.getInitialMessage();
       if (initial != null) _handleOpen(initial);
     } catch (e) {
-      debugPrint('Push disabled: $e');
+      debugPrint('[push] local notifications setup failed: $e');
     }
+
+    // The permission dialog can stay open as long as the user likes: do not wait for it here.
+    unawaited(_askPermissionThenFetchToken(messaging));
+  }
+
+  Future<void> _askPermissionThenFetchToken(FirebaseMessaging messaging) async {
+    try {
+      final settings = await messaging.requestPermission();
+      debugPrint('[push] permission: ${settings.authorizationStatus.name}');
+    } catch (e) {
+      debugPrint('[push] permission request failed: $e');
+    }
+    await _fetchToken();
+  }
+
+  /// FCM registration token for this phone. On iPhone it exists only after Apple gives an APNs token.
+  Future<void> _fetchToken() async {
+    final messaging = FirebaseMessaging.instance;
+    for (var attempt = 1; attempt <= 5; attempt++) {
+      try {
+        if (Platform.isIOS) {
+          var apns = await messaging.getAPNSToken();
+          for (var i = 0; apns == null && i < 10; i++) {
+            await Future<void>.delayed(const Duration(seconds: 1));
+            apns = await messaging.getAPNSToken();
+          }
+          if (apns == null) throw StateError('no APNs token yet (real iPhone + APNs key in Firebase needed)');
+        }
+        // ignore: deprecated_member_use
+        final t = await messaging.getToken();
+        if (t != null && t.isNotEmpty) {
+          debugPrint('[push] token ready: ${t.substring(0, 12)}…');
+          _gotToken(t);
+          return;
+        }
+      } catch (e) {
+        debugPrint('[push] token attempt $attempt failed: $e');
+      }
+      await Future<void>.delayed(Duration(seconds: attempt * 3));
+    }
+  }
+
+  void _gotToken(String t) {
+    _fid = t;
+    final api = _api;
+    if (api != null) unawaited(_send(api));
   }
 
   /// Image bytes for a rich notification; null if it can not be fetched in 8 seconds.
@@ -185,33 +237,40 @@ class PushService {
     if (route != null) _open(route);
   }
 
+  String? _sentFor;
+
   Future<void> _send(ApiClient api) async {
-    if (_fid == null) return;
+    final t = _fid;
+    if (t == null || _sentFor == t) return;
     try {
-      await api.post<void>('/notifications/devices', {'token': _fid, 'platform': _platform});
+      await api.post<void>('/notifications/devices', {'token': t, 'platform': _platform});
+      _sentFor = t;
+      debugPrint('[push] device saved on the server');
     } catch (e) {
-      debugPrint('Could not register device for push: $e');
+      debugPrint('[push] could not save device on the server: $e');
     }
   }
 
   /// Call after login: links this device to the logged-in user on the backend.
+  /// If the token is not ready yet, it is sent as soon as it arrives.
   Future<void> registerDevice(ApiClient api) async {
-    if (!_enabled) return;
+    if (!_enabled) {
+      debugPrint('[push] not registering device: Firebase is not set up in this build');
+      return;
+    }
     _api = api;
+    _sentFor = null; // a new login must save the device again, even with the same token
     if (_fid != null) {
       await _send(api);
     } else {
-      try {
-        await FirebaseMessaging.instance.register(); // onRegistered will deliver the FID
-      } catch (e) {
-        debugPrint('FCM register failed: $e');
-      }
+      debugPrint('[push] logged in, waiting for the token…');
     }
   }
 
   /// Call on logout so this device stops getting the user's notifications.
   Future<void> unregisterDevice(ApiClient api) async {
     _api = null;
+    _sentFor = null;
     if (!_enabled || _fid == null) return;
     try {
       await api.delete<void>('/notifications/devices', {'token': _fid});
