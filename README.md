@@ -57,6 +57,7 @@ Admin → **Notifications**:
 - **Kisko bhejna hai:** Broadcast (sab users, ya groups: buyers, sab sellers, owners, PG owners, brokers, builders, support, admins) ya Single (users ki list se search karke multi-select).
 - **Message:** title, description, image (upload ya https link) aur priority (High/Normal). Title ya description mein se ek zaroori hai. "Opens on tap" se chuno ki tap karne par app ki kaunsi screen khule.
 - Bhejne se pehle dikhta hai kitne log aur kitne phones tak jaayegi. Broadcast se pehle confirm poocha jaata hai. Har message users ke in-app notifications mein bhi jaata hai, aur neeche history mein sent/failed ginti dikhti hai.
+- **Test a phone token:** app ke log se FCM token paste karke seedha backend se test bhejo. Agar push na jaaye to page par Google ka asli error code dikhta hai.
 - Image phone par tabhi dikhti hai jab link public https ho. Local `localhost` wali image phone nahi khol sakta (live server ya S3 par chalegi).
 
 ### App icon aur logo
@@ -123,7 +124,7 @@ Steps:
 1. **iOS plist ko Xcode mein jodo:** `open mobile/ios/Runner.xcworkspace` → plist ko Runner folder mein drag karo → "Copy items if needed" aur target **Runner** tick karo. Sirf Finder mein copy karne se app ke andar nahi jaati.
 2. **Xcode → Runner → Signing & Capabilities:** apni Team chuno. "Push Notifications" aur "Background Modes → Remote notifications" pehle se dikhne chahiye.
 3. **APNs key:** Apple Developer → Keys → naya key (Apple Push Notifications service) → `.p8` download → Firebase → Project settings → Cloud Messaging → Apple app configuration mein upload (Key ID + Team ID ke saath).
-4. **Backend:** `.env` mein `FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json`. Agar apna banaya hua service account use kar rahe ho (default `firebase-adminsdk-…` nahi), to Google Cloud → IAM mein use **Firebase Cloud Messaging API Admin** role do, aur "Firebase Cloud Messaging API (V1)" enabled ho. Warna bhejte waqt `cloudmessaging.messages.create denied` aata hai.
+4. **Backend:** service account JSON ko `backend/secrets/firebase-service-account.json` par copy karo (ye folder git mein nahi jaata, isliye har computer/server par khud rakhna padta hai) aur `backend/.env` mein `FIREBASE_SERVICE_ACCOUNT_PATH=./secrets/firebase-service-account.json` likho. Backend start hone par log mein `Firebase messaging ready (project …)` aana chahiye. File na mile to laal error aata hai, aur Admin → Notifications par "Push is off" chetavni dikhti hai. Agar apna banaya hua service account use kar rahe ho (default `firebase-adminsdk-…` nahi), to Google Cloud → IAM mein use **Firebase Cloud Messaging API Admin** role do, aur "Firebase Cloud Messaging API (V1)" enabled ho. Warna bhejte waqt `cloudmessaging.messages.create denied` aata hai.
 5. `cd mobile && flutter pub get && cd ios && pod install && cd ..` phir `flutter run`. Notifications sirf **asli iPhone** par aati hain (simulator par nahi); Android emulator mein Google Play wala image chahiye.
 
 App jab khuli ho to `flutter_local_notifications` se normal notification dikhti hai (Android aur iPhone dono par, "Updates" channel, safed ghar wala icon). Notification tap karne par seedha sahi screen khulti hai: listing approve/reject → My listings, search alert → property, area demand → Add property pehle se bhara hua.

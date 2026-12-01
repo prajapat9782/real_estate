@@ -135,6 +135,47 @@ function PhonePreview({ title, body, image }: { title: string; body: string; ima
   );
 }
 
+/** Push straight to one phone token, to check Firebase without logging in on the phone. */
+function TestToken() {
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<{ ok: boolean; text: string } | null>(null);
+  const test = async () => {
+    setBusy(true);
+    setOut(null);
+    try {
+      const r = await api<{ pushReady: boolean; sent: number; failed: number; errors: Record<string, number> }>('/admin/notifications/test-token', { method: 'POST', body: { token: token.trim() } });
+      setOut(
+        !r.pushReady
+          ? { ok: false, text: 'Firebase is not set up on the backend (FIREBASE_SERVICE_ACCOUNT_PATH), so nothing was sent.' }
+          : r.sent
+            ? { ok: true, text: 'Google accepted it. It should show on the phone now.' }
+            : { ok: false, text: `Not sent: ${Object.keys(r.errors).join(', ') || 'unknown error'}` },
+      );
+    } catch (e) {
+      setOut({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="card flex flex-col gap-3 p-5">
+      <div>
+        <h2 className="font-display text-lg font-bold">Test a phone token</h2>
+        <p className="text-[13px] text-muted">Paste an FCM token from the app log to check that this backend can reach the phone. Nothing is saved.</p>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label htmlFor="np-token" className="sr-only">FCM token</label>
+        <input id="np-token" className="input font-mono text-xs" placeholder="da5GGXo5SOia…:APA91b…" value={token} onChange={(e) => setToken(e.target.value)} />
+        <button className="btn-outline min-h-[52px] shrink-0" disabled={busy || token.trim().length < 20} onClick={() => void test()}>
+          <Send size={16} aria-hidden /> {busy ? 'Sending…' : 'Send test'}
+        </button>
+      </div>
+      {out && <p role="status" className={cx('rounded-xl p-3 text-sm', out.ok ? 'bg-ok-tint text-ok-text' : 'bg-danger-tint text-danger')}>{out.text}</p>}
+    </section>
+  );
+}
+
 export default function AdminNotificationsPage() {
   const [mode, setMode] = useState<'broadcast' | 'single'>('broadcast');
   const [scope, setScope] = useState<'all' | 'groups'>('all');
@@ -147,7 +188,7 @@ export default function AdminNotificationsPage() {
   const [priority, setPriority] = useState<'high' | 'normal'>('high');
   const [route, setRoute] = useState('/notifications');
   const [customRoute, setCustomRoute] = useState('');
-  const [reach, setReach] = useState<{ users: number; devices: number } | null>(null);
+  const [reach, setReach] = useState<{ users: number; devices: number; pushReady: boolean } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -166,7 +207,7 @@ export default function AdminNotificationsPage() {
   useEffect(() => {
     if (!audienceOk) return setReach(null);
     const t = setTimeout(() => {
-      api<{ users: number; devices: number }>('/admin/notifications/preview', { method: 'POST', body: audience }).then(setReach).catch(() => setReach(null));
+      api<{ users: number; devices: number; pushReady: boolean }>('/admin/notifications/preview', { method: 'POST', body: audience }).then(setReach).catch(() => setReach(null));
     }, 250);
     return () => clearTimeout(t);
   }, [audience, audienceOk]);
@@ -196,11 +237,19 @@ export default function AdminNotificationsPage() {
     setBusy(true);
     setResult(null);
     try {
-      const r = await api<{ users: number; devices: number; sent: number; failed: number }>('/admin/notifications/send', {
+      const r = await api<{ users: number; devices: number; sent: number; failed: number; errors: Record<string, number>; pushReady: boolean }>('/admin/notifications/send', {
         method: 'POST',
         body: { ...audience, ...(title.trim() ? { title: title.trim() } : {}), ...(body.trim() ? { body: body.trim() } : {}), ...(image ? { imageUrl: image } : {}), priority, route: finalRoute },
       });
-      setResult({ ok: true, text: `Sent to ${r.users} ${r.users === 1 ? 'person' : 'people'}: ${r.sent} phones got it${r.failed ? `, ${r.failed} failed` : ''}${r.devices === 0 ? ' (nobody has the app on a phone yet; it is in their in-app notifications)' : ''}.` });
+      const why = Object.entries(r.errors ?? {}).map(([code, n]) => `${n}× ${code.replace('messaging/', '')}`).join(', ');
+      setResult({
+        ok: r.pushReady && r.failed === 0 && r.devices > 0,
+        text: !r.pushReady
+          ? `Saved to ${r.users} in-app inbox${r.users === 1 ? '' : 'es'}, but NO push was sent: Firebase is not set up on the backend (FIREBASE_SERVICE_ACCOUNT_PATH).`
+          : r.devices === 0
+            ? `Saved to ${r.users} in-app inbox${r.users === 1 ? '' : 'es'}. No push: none of them has a phone registered (log in on the app first).`
+            : `Sent to ${r.users} ${r.users === 1 ? 'person' : 'people'}: ${r.sent} of ${r.devices} phones got it${r.failed ? `. Failed: ${why}` : '.'}`,
+      });
       loadHistory();
     } catch (e) {
       setResult({ ok: false, text: (e as Error).message });
@@ -217,6 +266,13 @@ export default function AdminNotificationsPage() {
         <h1 className="font-display text-[28px] font-bold">Notifications</h1>
         <p className="text-sm text-muted">Send a push notification to everyone, a group, or chosen people. It also goes to their in-app notifications.</p>
       </div>
+
+      {reach && !reach.pushReady && (
+        <div role="alert" className="rounded-2xl border border-danger/30 bg-danger-tint p-4 text-sm text-danger">
+          <b>Push is off on this backend.</b> Messages will only reach the in-app notification list. Put the Firebase service account JSON on the
+          server and set <code className="rounded bg-white/60 px-1">FIREBASE_SERVICE_ACCOUNT_PATH</code> in <code className="rounded bg-white/60 px-1">backend/.env</code>, then restart the backend.
+        </div>
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
@@ -328,6 +384,8 @@ export default function AdminNotificationsPage() {
           </button>
         </aside>
       </div>
+
+      <TestToken />
 
       <section className="card p-5">
         <h2 className="mb-3 font-display text-lg font-bold">Sent from here</h2>

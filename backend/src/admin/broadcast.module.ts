@@ -50,6 +50,15 @@ class AudienceDto {
   userIds?: string[];
 }
 
+class TestTokenDto {
+  @ApiProperty({ description: 'FCM registration token or Firebase installation id of a phone' })
+  @IsString() @MaxLength(500) @Matches(/^[A-Za-z0-9:_\-]{20,500}$/, { message: 'That does not look like an FCM token' })
+  token!: string;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(120) title?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(400) body?: string;
+}
+
 class SendBroadcastDto extends AudienceDto {
   @ApiPropertyOptional({ example: 'New PGs in Talwandi' }) @IsOptional() @IsString() @MaxLength(120) title?: string;
   @ApiPropertyOptional({ example: '12 new places were added this week. Have a look!' }) @IsOptional() @IsString() @MaxLength(400) body?: string;
@@ -91,7 +100,7 @@ export class BroadcastService {
 
   async preview(a: AudienceDto) {
     const ids = await this.recipients(a);
-    return { users: ids.length, devices: await this.notifications.deviceCount(ids) };
+    return { users: ids.length, devices: await this.notifications.deviceCount(ids), pushReady: this.notifications.pushReady };
   }
 
   async send(admin: AuthUser, dto: SendBroadcastDto) {
@@ -107,6 +116,7 @@ export class BroadcastService {
       priority: dto.priority ?? 'high',
       data: { type: 'broadcast', route: dto.route || '/notifications' },
     });
+    const { errors: _errors, pushReady: _ready, ...counts } = res;
     await this.history.insert({
       sentBy: admin.id,
       audience: dto.audience,
@@ -116,9 +126,17 @@ export class BroadcastService {
       imageUrl: dto.imageUrl ?? null,
       priority: dto.priority ?? 'high',
       route: dto.route ?? null,
-      ...res,
+      ...counts,
     });
     return res;
+  }
+
+  testToken(dto: TestTokenDto) {
+    return this.notifications.sendToToken(dto.token.trim(), {
+      title: dto.title?.trim() || 'Propzy test',
+      body: dto.body?.trim() || 'If you see this, push notifications work from the backend.',
+      data: { type: 'broadcast', route: '/notifications' },
+    });
   }
 
   async list(q: PaginationQuery) {
@@ -157,6 +175,12 @@ export class BroadcastController {
   @Post('send')
   send(@CurrentUser() admin: AuthUser, @Body() dto: SendBroadcastDto) {
     return this.broadcast.send(admin, dto);
+  }
+
+  /** Push straight to one phone token (not saved anywhere): to check Firebase from the admin panel. */
+  @Post('test-token')
+  testToken(@Body() dto: TestTokenDto) {
+    return this.broadcast.testToken(dto);
   }
 
   @Get()

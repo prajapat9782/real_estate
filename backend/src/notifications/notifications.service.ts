@@ -1,9 +1,10 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
+import { resolve } from 'path';
 import { App, cert, initializeApp } from 'firebase-admin/app';
-import { getMessaging, Messaging, type Message } from 'firebase-admin/messaging';
+import { type BatchResponse, getMessaging, Messaging, type Message } from 'firebase-admin/messaging';
 import { In, IsNull, Repository } from 'typeorm';
 import { paginated } from '../common/pagination';
 import { AppNotification } from './app-notification.entity';
@@ -26,6 +27,10 @@ export interface BulkResult {
   devices: number;
   sent: number;
   failed: number;
+  /** Why sends failed, e.g. { 'messaging/registration-token-not-registered': 2 } */
+  errors: Record<string, number>;
+  /** false = no Firebase service account: saved to in-app notifications only */
+  pushReady: boolean;
 }
 
 const INVALID_TOKEN_CODES = new Set([
@@ -33,7 +38,7 @@ const INVALID_TOKEN_CODES = new Set([
   // We send to Firebase Installation IDs; uninstalled apps answer with this
   'messaging/installation-id-not-registered',
   'messaging/invalid-registration-token',
-  'messaging/invalid-argument',
+  // Not 'messaging/invalid-argument': that is usually a problem with the message, not the device
 ]);
 
 @Injectable()
@@ -76,8 +81,20 @@ export class NotificationsService implements OnModuleInit {
       this.logger.warn('FIREBASE_SERVICE_ACCOUNT_PATH not set: push notifications will only be logged');
       return;
     }
-    const serviceAccount = JSON.parse(readFileSync(path, 'utf8'));
-    const app: App = initializeApp({ credential: cert(serviceAccount) }, 'property-app');
+    // Relative paths are read from the folder the backend was started in (normally backend/)
+    const full = resolve(path);
+    if (!existsSync(full)) {
+      this.logger.error(`Firebase service account not found at ${full}: push notifications are OFF. Fix FIREBASE_SERVICE_ACCOUNT_PATH in backend/.env`);
+      return;
+    }
+    let serviceAccount: { project_id?: string; client_email?: string; private_key?: string };
+    try {
+      serviceAccount = JSON.parse(readFileSync(full, 'utf8'));
+    } catch {
+      this.logger.error(`${full} is not a valid service account JSON: push notifications are OFF`);
+      return;
+    }
+    const app: App = initializeApp({ credential: cert(serviceAccount as Parameters<typeof cert>[0]) }, 'property-app');
     this.messaging = getMessaging(app);
     // HTTP/1.1: with HTTP/2, sends through some proxies never answer (seen in testing); 1.1 always does
     this.messaging.enableLegacyHttpTransport();
@@ -116,8 +133,14 @@ export class NotificationsService implements OnModuleInit {
   }
 
   /** Builds one FCM message per device and sends in batches of 500. Removes devices of uninstalled apps. */
-  private async pushTo(rows: DeviceToken[], msg: PushMessage): Promise<{ sent: number; failed: number }> {
-    if (!this.messaging || rows.length === 0) return { sent: 0, failed: 0 };
+  /** true when a Firebase service account is loaded and pushes really go out. */
+  get pushReady() {
+    return !!this.messaging;
+  }
+
+  private async pushTo(rows: DeviceToken[], msg: PushMessage): Promise<{ sent: number; failed: number; errors: Record<string, number> }> {
+    const errors: Record<string, number> = {};
+    if (!this.messaging || rows.length === 0) return { sent: 0, failed: 0, errors };
     const high = (msg.priority ?? 'high') === 'high';
     const base = {
       notification: { title: msg.title, body: msg.body, ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {}) },
@@ -141,15 +164,29 @@ export class NotificationsService implements OnModuleInit {
     for (let i = 0; i < rows.length; i += 500) {
       const batch = rows.slice(i, i + 500);
       const messages: Message[] = batch.map((r) => (isToken(r.token) ? { ...base, token: r.token } : { ...base, fid: r.token }));
-      const res = await this.messaging.sendEach(messages);
+      const res: BatchResponse = await this.messaging.sendEach(messages);
       sent += res.successCount;
       failed += res.failureCount;
+      for (const r of res.responses) {
+        if (!r.success) {
+          const code = r.error?.code ?? 'unknown';
+          errors[code] = (errors[code] ?? 0) + 1;
+          this.logger.warn(`Push failed: ${code} ${r.error?.message ?? ''}`);
+        }
+      }
       const dead = res.responses
         .map((r, k) => (!r.success && INVALID_TOKEN_CODES.has(r.error?.code ?? '') ? batch[k].token : null))
         .filter((t): t is string => !!t);
       if (dead.length) await this.tokens.delete({ token: In(dead) });
     }
-    return { sent, failed };
+    return { sent, failed, errors };
+  }
+
+  /** Admin test: push straight to one token, without saving it. */
+  async sendToToken(token: string, msg: PushMessage) {
+    if (!this.messaging) return { pushReady: false, sent: 0, failed: 0, errors: {} as Record<string, number> };
+    const res = await this.pushTo([{ token } as DeviceToken], msg);
+    return { pushReady: true, ...res };
   }
 
   /** Admin broadcasts: saves to every user's inbox and pushes to all their devices. */
@@ -169,11 +206,11 @@ export class NotificationsService implements OnModuleInit {
     const rows: DeviceToken[] = [];
     for (let i = 0; i < ids.length; i += 1000) rows.push(...(await this.tokens.find({ where: { userId: In(ids.slice(i, i + 1000)) } })));
     if (!this.messaging) {
-      this.logger.log(`[DEV push → ${ids.length} users, ${rows.length} devices] ${msg.title}: ${msg.body}`);
-      return { users: ids.length, devices: rows.length, sent: 0, failed: 0 };
+      this.logger.warn(`[push off: FIREBASE_SERVICE_ACCOUNT_PATH not set] ${ids.length} users, ${rows.length} devices: ${msg.title}`);
+      return { users: ids.length, devices: rows.length, sent: 0, failed: 0, errors: {}, pushReady: false };
     }
-    const { sent, failed } = await this.pushTo(rows, msg);
-    return { users: ids.length, devices: rows.length, sent, failed };
+    const { sent, failed, errors } = await this.pushTo(rows, msg);
+    return { users: ids.length, devices: rows.length, sent, failed, errors, pushReady: true };
   }
 
   /** How many devices these users have (for the admin preview). */
