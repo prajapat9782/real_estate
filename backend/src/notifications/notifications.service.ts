@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { readFileSync } from 'fs';
 import { App, cert, initializeApp } from 'firebase-admin/app';
-import { getMessaging, Messaging } from 'firebase-admin/messaging';
+import { getMessaging, Messaging, type Message } from 'firebase-admin/messaging';
 import { In, IsNull, Repository } from 'typeorm';
 import { paginated } from '../common/pagination';
 import { AppNotification } from './app-notification.entity';
@@ -97,14 +97,18 @@ export class NotificationsService implements OnModuleInit {
         return;
       }
 
-      const res = await this.messaging.sendEachForMulticast({
-        fids: rows.map((r) => r.token),
+      // Apps send a Firebase Installation ID (FID); some builds send an FCM registration token
+      // ("…:APA91b…"). One message per device, so each is addressed the right way.
+      const base = {
         notification: { title: msg.title, body: msg.body },
         data: msg.data,
-        // Same channel the Android app creates in MainActivity (shows as "Updates" in phone settings)
-        android: { priority: 'high', notification: { channelId: 'propzy_updates', color: '#0F766E' } },
+        // Same channel the Android app creates (shows as "Updates" in phone settings)
+        android: { priority: 'high' as const, notification: { channelId: 'propzy_updates', color: '#0F766E' } },
         apns: { payload: { aps: { sound: 'default' } } },
-      });
+      };
+      const isToken = (t: string) => t.includes(':APA91b') || t.length > 100;
+      const messages: Message[] = rows.map((r) => (isToken(r.token) ? { ...base, token: r.token } : { ...base, fid: r.token }));
+      const res = await this.messaging.sendEach(messages);
 
       const dead = res.responses
         .map((r, i) => (!r.success && INVALID_TOKEN_CODES.has(r.error?.code ?? '') ? rows[i].token : null))
