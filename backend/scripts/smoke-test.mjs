@@ -222,6 +222,29 @@ assert.equal(demandMsgs.length, 1, 'one message, even after the daily run');
 assert.ok(demandMsgs[0].data.route.startsWith('/seller/new?city=kota&locality=Talwandi'));
 step('area demand: seller areas, grouping, admin send, no repeats, daily run');
 
+// ---------- Admin notifications (broadcast / single) ----------
+await api('POST', '/admin/notifications/preview', { token: seller, body: { audience: 'all' }, expect: 403 });
+const everyone = await api('POST', '/admin/notifications/preview', { token: admin, body: { audience: 'all' }, expect: 201 });
+const sellersOnly = await api('POST', '/admin/notifications/preview', { token: admin, body: { audience: 'groups', groups: ['seller'] }, expect: 201 });
+assert.ok(everyone.users > sellersOnly.users && sellersOnly.users >= 1);
+await api('POST', '/admin/notifications/preview', { token: admin, body: { audience: 'groups', groups: [] }, expect: 400 });
+const sellerId = (await api('GET', '/users/me', { token: seller })).id;
+await api('POST', '/admin/notifications/send', { token: admin, body: { audience: 'users', userIds: [sellerId] }, expect: 400 }); // no title / description
+const img = new FormData();
+img.append('image', new Blob([jpeg], { type: 'image/jpeg' }), 'banner.jpg');
+const uploaded = await api('POST', '/admin/notifications/image', { token: admin, form: img, expect: 201 });
+assert.ok(uploaded.url.endsWith('.jpg'));
+const single = await api('POST', '/admin/notifications/send', {
+  token: admin, expect: 201,
+  body: { audience: 'users', userIds: [sellerId], title: 'Smoke hello', imageUrl: uploaded.url, priority: 'normal', route: '/saved' },
+});
+assert.equal(single.users, 1);
+const got = (await api('GET', '/notifications?limit=5', { token: seller })).items.find((n) => n.type === 'broadcast');
+assert.ok(got && got.title === 'Smoke hello' && got.data.route === '/saved' && got.data.imageUrl === uploaded.url);
+const hist = await api('GET', '/admin/notifications?limit=5', { token: admin });
+assert.equal(hist.items[0].title, 'Smoke hello');
+step('admin notifications: audience preview, image upload, send to one user, history');
+
 const inbox = await api('GET', '/notifications', { token: seller });
 assert.ok(inbox.items.some((n) => n.type === 'listing_rejected') && inbox.items.some((n) => n.type === 'listing_approved'));
 assert.ok(inbox.unread >= 2);

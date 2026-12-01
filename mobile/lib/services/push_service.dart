@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show Directory, File, HttpClient, Platform;
+import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -80,6 +81,15 @@ class PushService {
     final title = m.notification?.title ?? m.data['title'] as String? ?? '';
     final body = m.notification?.body ?? m.data['body'] as String? ?? '';
     if (title.isEmpty && body.isEmpty) return;
+    // Admin broadcasts can carry a picture
+    final imageUrl = m.notification?.android?.imageUrl ?? m.notification?.apple?.imageUrl ?? m.data['imageUrl'] as String?;
+    final image = imageUrl == null ? null : await _download(imageUrl);
+    String? imagePath;
+    if (image != null && Platform.isIOS) {
+      final f = File('${Directory.systemTemp.path}/propzy_push_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      await f.writeAsBytes(image);
+      imagePath = f.path;
+    }
     await _local.show(
       id: _nextId++,
       title: title,
@@ -94,9 +104,18 @@ class PushService {
           priority: Priority.high,
           icon: '@drawable/ic_notification',
           color: const Color(0xFF0F766E),
-          styleInformation: BigTextStyleInformation(body),
+          largeIcon: image != null ? ByteArrayAndroidBitmap(image) : null,
+          styleInformation: image != null
+              ? BigPictureStyleInformation(ByteArrayAndroidBitmap(image), hideExpandedLargeIcon: true, contentTitle: title, summaryText: body)
+              : BigTextStyleInformation(body),
         ),
-        iOS: const DarwinNotificationDetails(presentAlert: true, presentBanner: true, presentList: true, presentSound: true),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
+          attachments: imagePath != null ? [DarwinNotificationAttachment(imagePath)] : null,
+        ),
       ),
     );
   }
@@ -133,11 +152,30 @@ class PushService {
     }
   }
 
+  /// Image bytes for a rich notification; null if it can not be fetched in 8 seconds.
+  Future<Uint8List?> _download(String url) async {
+    try {
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      final res = await (await client.getUrl(Uri.parse(url))).close().timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return null;
+      final bytes = <int>[];
+      await for (final chunk in res.timeout(const Duration(seconds: 8))) {
+        bytes.addAll(chunk);
+        if (bytes.length > 2 * 1024 * 1024) return null;
+      }
+      client.close();
+      return Uint8List.fromList(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Where a notification should take the user.
   String? _routeFor(RemoteMessage m) {
     final type = m.data['type'];
     if (type == 'listing_approved' || type == 'listing_rejected') return '/seller';
-    if (type == 'area_demand' && m.data['route'] != null) return m.data['route'] as String;
+    final route = m.data['route'];
+    if (route is String && route.startsWith('/')) return route; // admin broadcast, area demand…
     if (m.data['propertyId'] != null) return '/property/${m.data['propertyId']}';
     return '/notifications';
   }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BellRing, Check, PencilLine, Users } from 'lucide-react';
+import { Bell, BellRing, Check, Megaphone, PencilLine, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { RequireAuth } from '@/components/RequireAuth';
@@ -12,8 +12,8 @@ import type { AppNotification, Paginated } from '@/lib/types';
 
 function Tile({ n }: { n: AppNotification }) {
   const t = useT();
-  const [Icon, bg] = n.type === 'listing_approved' ? [Check, 'bg-teal-tint text-teal'] : n.type === 'listing_rejected' ? [PencilLine, 'bg-saffron-tint text-saffron-text'] : n.type === 'search_alert' ? [BellRing, 'bg-saffron text-midnight'] : n.type === 'area_demand' ? [Users, 'bg-saffron-tint text-saffron-text'] : [Bell, 'bg-fill text-midnight'];
-  const href = typeof n.data.route === 'string' && n.data.route.startsWith('/seller/new') ? n.data.route : n.type.startsWith('listing_') ? '/seller' : n.data.propertyId ? `/property/${n.data.propertyId}` : '#';
+  const [Icon, bg] = n.type === 'listing_approved' ? [Check, 'bg-teal-tint text-teal'] : n.type === 'listing_rejected' ? [PencilLine, 'bg-saffron-tint text-saffron-text'] : n.type === 'search_alert' ? [BellRing, 'bg-saffron text-midnight'] : n.type === 'area_demand' ? [Users, 'bg-saffron-tint text-saffron-text'] : n.type === 'broadcast' ? [Megaphone, 'bg-teal-tint text-teal'] : [Bell, 'bg-fill text-midnight'];
+  const href = typeof n.data.route === 'string' && n.data.route.startsWith('/') ? n.data.route : n.type.startsWith('listing_') ? '/seller' : n.data.propertyId ? `/property/${n.data.propertyId}` : '#';
   return (
     <Link href={href} className={cx('flex items-start gap-3 rounded-2xl p-3 transition hover:bg-ground', !n.read && 'bg-teal-soft')}>
       <span className={cx('flex size-11 shrink-0 items-center justify-center rounded-[14px]', bg)}><Icon size={20} aria-hidden /></span>

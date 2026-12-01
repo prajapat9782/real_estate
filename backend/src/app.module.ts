@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApiTags } from '@nestjs/swagger';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AdminModule } from './admin/admin.module';
+import { BroadcastModule } from './admin/broadcast.module';
 import { AuthModule } from './auth/auth.module';
 import { Public } from './common/decorators';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
@@ -48,6 +49,7 @@ class HealthController {
     EnquiriesModule,
     AdminModule,
     DemandModule,
+    BroadcastModule,
   ],
   controllers: [HealthController],
   providers: [

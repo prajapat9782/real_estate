@@ -358,8 +358,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void _open(AppNotification n) {
     final id = n.data['propertyId'] as String?;
     final route = n.data['route'];
-    if (n.type == 'area_demand' && route is String) {
-      context.push(route);
+    if (route is String && route.startsWith('/')) {
+      // admin broadcast, area demand…; tabs are switched to, other screens open on top
+      const ['/', '/saved', '/seller', '/profile'].contains(route) ? context.go(route) : context.push(route);
     } else if (n.type.startsWith('listing_')) {
       context.go('/seller');
     } else if (id != null) {
@@ -412,6 +413,7 @@ class _NotificationTile extends StatelessWidget {
       'listing_rejected' => (Icons.edit_note_rounded, AppColors.saffronTint, AppColors.saffronText),
       'search_alert' => (Icons.notifications_active_rounded, AppColors.saffron, AppColors.midnight),
       'area_demand' => (Icons.groups_rounded, AppColors.saffronTint, AppColors.saffronText),
+      'broadcast' => (Icons.campaign_rounded, AppColors.tealTint, AppColors.teal),
       _ => (Icons.notifications_none_rounded, AppColors.fill, AppColors.midnight),
     };
     return Padding(

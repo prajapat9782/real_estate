@@ -52,6 +52,13 @@ Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: ho
 - Listing par seller **tags** (max 10) aur **owner ki shartein** (documents, ghar ke niyam, note) jod sakta hai; ye property page par dikhte hain aur search mein bhi aate hain.
 - **Area ki demand:** seller (owner, broker, PG owner, builder) My listings → "Demand in your area" se apne shehar/ilake chunta hai. Jo searches khaali gayi aur jo alerts lage hain, unhe area aur type ke hisaab se joda jaata hai. Rozana 10:00 IST par har seller ko max 1 message jaata hai ("Talwandi mein 5 log girls PG, ₹7,000 tak dhoondh rahe hain"), aur ek hi demand 7 din mein dobara nahi jaati. Admin → Search → "Demand by area" se turant bhi bhej sakte hain. Message kholne par Add property pehle se bhara khulta hai. Buyer ka naam/number kabhi share nahi hota. Bina login wale log ek baar hi gine jaate hain: app/browser ka random device ID (hostel ke shared WiFi mein bhi sahi), na ho to IP + browser ka hash. Settings: `DEMAND_ALERTS=on|off`, `DEMAND_MIN_PEOPLE=3`.
 
+### Admin se notification bhejna
+Admin → **Notifications**:
+- **Kisko bhejna hai:** Broadcast (sab users, ya groups: buyers, sab sellers, owners, PG owners, brokers, builders, support, admins) ya Single (users ki list se search karke multi-select).
+- **Message:** title, description, image (upload ya https link) aur priority (High/Normal). Title ya description mein se ek zaroori hai. "Opens on tap" se chuno ki tap karne par app ki kaunsi screen khule.
+- Bhejne se pehle dikhta hai kitne log aur kitne phones tak jaayegi. Broadcast se pehle confirm poocha jaata hai. Har message users ke in-app notifications mein bhi jaata hai, aur neeche history mein sent/failed ginti dikhti hai.
+- Image phone par tabhi dikhti hai jab link public https ho. Local `localhost` wali image phone nahi khol sakta (live server ya S3 par chalegi).
+
 ### App icon aur logo
 Design `branding/propzy-icon.svg` mein hai: teal background par chamakdaar safed location pin, andar teal ghar aur saffron chhat ("property, aapke paas"). Android 13 ka themed icon `branding/propzy-monochrome.svg` se banta hai. Preview: `branding/preview.png`.
 

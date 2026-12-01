@@ -15,6 +15,17 @@ export interface PushMessage {
   body: string;
   /** All values must be strings (FCM rule). e.g. { type: 'listing_approved', propertyId: '...' } */
   data?: Record<string, string>;
+  /** Public https image shown in the notification (Android; iOS needs a service extension). */
+  imageUrl?: string;
+  /** high = wake the phone now (default); normal = can wait to save battery */
+  priority?: 'high' | 'normal';
+}
+
+export interface BulkResult {
+  users: number;
+  devices: number;
+  sent: number;
+  failed: number;
 }
 
 const INVALID_TOKEN_CODES = new Set([
@@ -97,25 +108,77 @@ export class NotificationsService implements OnModuleInit {
         return;
       }
 
-      // Apps send a Firebase Installation ID (FID); some builds send an FCM registration token
-      // ("…:APA91b…"). One message per device, so each is addressed the right way.
-      const base = {
-        notification: { title: msg.title, body: msg.body },
-        data: msg.data,
-        // Same channel the Android app creates (shows as "Updates" in phone settings)
-        android: { priority: 'high' as const, notification: { channelId: 'propzy_updates', color: '#0F766E' } },
-        apns: { payload: { aps: { sound: 'default' } } },
-      };
-      const isToken = (t: string) => t.includes(':APA91b') || t.length > 100;
-      const messages: Message[] = rows.map((r) => (isToken(r.token) ? { ...base, token: r.token } : { ...base, fid: r.token }));
-      const res = await this.messaging.sendEach(messages);
-
-      const dead = res.responses
-        .map((r, i) => (!r.success && INVALID_TOKEN_CODES.has(r.error?.code ?? '') ? rows[i].token : null))
-        .filter((t): t is string => !!t);
-      if (dead.length) await this.tokens.delete({ token: In(dead) });
+      await this.pushTo(rows, msg);
     } catch (e) {
       this.logger.error(`Push to ${userId} failed: ${(e as Error).message}`);
     }
+  }
+
+  /** Builds one FCM message per device and sends in batches of 500. Removes devices of uninstalled apps. */
+  private async pushTo(rows: DeviceToken[], msg: PushMessage): Promise<{ sent: number; failed: number }> {
+    if (!this.messaging || rows.length === 0) return { sent: 0, failed: 0 };
+    const high = (msg.priority ?? 'high') === 'high';
+    const base = {
+      notification: { title: msg.title, body: msg.body, ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {}) },
+      data: { ...(msg.data ?? {}), ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {}) },
+      // Same channel the Android app creates (shows as "Updates" in phone settings)
+      android: {
+        priority: high ? ('high' as const) : ('normal' as const),
+        notification: { channelId: 'propzy_updates', color: '#0F766E', ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {}) },
+      },
+      apns: {
+        headers: { 'apns-priority': high ? '10' : '5' },
+        payload: { aps: { sound: 'default', ...(msg.imageUrl ? { 'mutable-content': 1 } : {}) } },
+        ...(msg.imageUrl ? { fcmOptions: { imageUrl: msg.imageUrl } } : {}),
+      },
+    };
+    // Apps send a Firebase Installation ID (FID); some builds send an FCM registration token
+    // ("…:APA91b…"). One message per device, so each is addressed the right way.
+    const isToken = (t: string) => t.includes(':APA91b') || t.length > 100;
+    let sent = 0;
+    let failed = 0;
+    for (let i = 0; i < rows.length; i += 500) {
+      const batch = rows.slice(i, i + 500);
+      const messages: Message[] = batch.map((r) => (isToken(r.token) ? { ...base, token: r.token } : { ...base, fid: r.token }));
+      const res = await this.messaging.sendEach(messages);
+      sent += res.successCount;
+      failed += res.failureCount;
+      const dead = res.responses
+        .map((r, k) => (!r.success && INVALID_TOKEN_CODES.has(r.error?.code ?? '') ? batch[k].token : null))
+        .filter((t): t is string => !!t);
+      if (dead.length) await this.tokens.delete({ token: In(dead) });
+    }
+    return { sent, failed };
+  }
+
+  /** Admin broadcasts: saves to every user's inbox and pushes to all their devices. */
+  async sendBulk(userIds: string[], msg: PushMessage): Promise<BulkResult> {
+    const ids = [...new Set(userIds)];
+    for (let i = 0; i < ids.length; i += 1000) {
+      await this.inbox.insert(
+        ids.slice(i, i + 1000).map((userId) => ({
+          userId,
+          type: msg.data?.type ?? 'broadcast',
+          title: msg.title.slice(0, 120),
+          body: msg.body.slice(0, 400),
+          data: { ...(msg.data ?? {}), ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {}) },
+        })),
+      );
+    }
+    const rows: DeviceToken[] = [];
+    for (let i = 0; i < ids.length; i += 1000) rows.push(...(await this.tokens.find({ where: { userId: In(ids.slice(i, i + 1000)) } })));
+    if (!this.messaging) {
+      this.logger.log(`[DEV push → ${ids.length} users, ${rows.length} devices] ${msg.title}: ${msg.body}`);
+      return { users: ids.length, devices: rows.length, sent: 0, failed: 0 };
+    }
+    const { sent, failed } = await this.pushTo(rows, msg);
+    return { users: ids.length, devices: rows.length, sent, failed };
+  }
+
+  /** How many devices these users have (for the admin preview). */
+  async deviceCount(userIds: string[]) {
+    let n = 0;
+    for (let i = 0; i < userIds.length; i += 1000) n += await this.tokens.count({ where: { userId: In(userIds.slice(i, i + 1000)) } });
+    return n;
   }
 }

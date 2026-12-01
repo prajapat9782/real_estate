@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, LayoutDashboard, MessageCircle, Search, Users } from 'lucide-react';
+import { BellRing, ClipboardCheck, LayoutDashboard, MessageCircle, Search, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { RequireAuth } from '@/components/RequireAuth';
@@ -13,6 +13,7 @@ const TABS = [
   { href: '/admin/enquiries', label: 'Enquiries', icon: MessageCircle, adminOnly: false },
   { href: '/admin/users', label: 'Users', icon: Users, adminOnly: true },
   { href: '/admin/search', label: 'Search', icon: Search, adminOnly: true },
+  { href: '/admin/notifications', label: 'Notifications', icon: BellRing, adminOnly: true },
 ];
 
 function AdminShell({ children }: { children: React.ReactNode }) {
