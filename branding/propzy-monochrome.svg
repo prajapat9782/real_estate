@@ -1,0 +1,15 @@
+<!-- Android 13+ themed icon: one colour, the phone tints it. Same shape as the main icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <mask id="cut">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <g transform="translate(512 470) scale(1.22) translate(-512 -470)">
+        <path d="M414 456 L512 384 L610 456 V548 Q610 566 592 566 H432 Q414 566 414 548 Z" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/>
+        <path d="M386 470 L512 368 L638 470" fill="none" stroke="#000" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <g transform="translate(512 512) scale(0.74) translate(-512 -505)">
+    <path mask="url(#cut)" fill="#fff" d="M512 818 C 452 730, 284 612, 284 440 A228 228 0 1 1 740 440 C 740 612, 572 730, 512 818 Z"/>
+  </g>
+</svg>

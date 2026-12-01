@@ -52,6 +52,14 @@ Website ka design mobile app jaisa hi hai (Midnight + Teal + Saffron). Pages: ho
 - Listing par seller **tags** (max 10) aur **owner ki shartein** (documents, ghar ke niyam, note) jod sakta hai; ye property page par dikhte hain aur search mein bhi aate hain.
 - **Area ki demand:** seller (owner, broker, PG owner, builder) My listings → "Demand in your area" se apne shehar/ilake chunta hai. Jo searches khaali gayi aur jo alerts lage hain, unhe area aur type ke hisaab se joda jaata hai. Rozana 10:00 IST par har seller ko max 1 message jaata hai ("Talwandi mein 5 log girls PG, ₹7,000 tak dhoondh rahe hain"), aur ek hi demand 7 din mein dobara nahi jaati. Admin → Search → "Demand by area" se turant bhi bhej sakte hain. Message kholne par Add property pehle se bhara khulta hai. Buyer ka naam/number kabhi share nahi hota. Bina login wale log ek baar hi gine jaate hain: app/browser ka random device ID (hostel ke shared WiFi mein bhi sahi), na ho to IP + browser ka hash. Settings: `DEMAND_ALERTS=on|off`, `DEMAND_MIN_PEOPLE=3`.
 
+### App icon aur logo
+Design `branding/propzy-icon.svg` mein hai: teal background par chamakdaar safed location pin, andar teal ghar aur saffron chhat ("property, aapke paas"). Android 13 ka themed icon `branding/propzy-monochrome.svg` se banta hai. Preview: `branding/preview.png`.
+
+Design badlo to saare sizes dobara banao (Android legacy/round/adaptive/monochrome, iOS ke 19 sizes, website favicon, app aur website ka logo):
+```bash
+node branding/generate.mjs
+```
+
 ### Hindi / English
 English text hi translation ki key hai. Hindi yahan hai: website `web/src/lib/i18n/hi.json`, app `mobile/assets/i18n/hi.json`. Naya text jodte waqt web par `t('...')` aur app mein `'...'.tr` lagao, phir dono JSON mein Hindi line jodo (line na ho to English dikhega, kuch khaali nahi). Admin panel jaan-boojh kar sirf English mein hai.
 

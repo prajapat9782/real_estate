@@ -1,7 +1,7 @@
 'use client';
 
 import { useT } from '@/lib/app-data';
-import { Check, Home, type LucideIcon, X } from 'lucide-react';
+import { Check, type LucideIcon, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { APP_NAME } from '@/lib/config';
@@ -13,9 +13,8 @@ export function cx(...c: (string | false | null | undefined)[]) {
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <Link href="/" className="flex items-center gap-2.5" aria-label={`${APP_NAME} home`}>
-      <span className="flex items-center justify-center rounded-[10px] bg-teal text-white" style={{ width: size, height: size }}>
-        <Home size={size * 0.58} strokeWidth={2} aria-hidden />
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/propzy-icon.png" alt="" width={size} height={size} className="rounded-[10px]" />
       <span className="font-display text-[19px] font-bold">{APP_NAME}</span>
     </Link>
   );

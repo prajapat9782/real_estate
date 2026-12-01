@@ -19,12 +19,7 @@ class _Logo extends StatelessWidget {
   const _Logo();
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(color: AppColors.teal, borderRadius: BorderRadius.circular(10)),
-          child: const Icon(Icons.home_outlined, color: Colors.white, size: 22),
-        ),
+        Image.asset('assets/brand/logo.png', width: 38, height: 38, semanticLabel: AppConfig.appName),
         const SizedBox(width: 10),
         Text(AppConfig.appName, style: AppText.display(20)),
       ]);

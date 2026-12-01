@@ -19,6 +19,8 @@ export interface PushMessage {
 
 const INVALID_TOKEN_CODES = new Set([
   'messaging/registration-token-not-registered',
+  // We send to Firebase Installation IDs; uninstalled apps answer with this
+  'messaging/installation-id-not-registered',
   'messaging/invalid-registration-token',
   'messaging/invalid-argument',
 ]);
@@ -66,7 +68,9 @@ export class NotificationsService implements OnModuleInit {
     const serviceAccount = JSON.parse(readFileSync(path, 'utf8'));
     const app: App = initializeApp({ credential: cert(serviceAccount) }, 'property-app');
     this.messaging = getMessaging(app);
-    this.logger.log('Firebase messaging ready');
+    // HTTP/1.1: with HTTP/2, sends through some proxies never answer (seen in testing); 1.1 always does
+    this.messaging.enableLegacyHttpTransport();
+    this.logger.log(`Firebase messaging ready (project ${serviceAccount.project_id})`);
   }
 
   /** token = the device's Firebase Installation ID (FID) from FirebaseMessaging.onRegistered. */
